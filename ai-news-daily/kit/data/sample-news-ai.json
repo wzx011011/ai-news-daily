@@ -1,0 +1,316 @@
+{
+  "meta": {
+    "brand": "AI 晨报",
+    "edition": "Vol.1121",
+    "date": "2026.11.21",
+    "theme": "green",
+    "coverKicker": "DAILY EDITORIAL BRIEFING",
+    "coverTitle": "算力平权与端侧突围",
+    "coverSubtitle": "本期精选 5 条硬核科技与开源动态 · 报刊杂志风网页逐帧引擎",
+    "coverNarration": "欢迎收看本期【AI晨报】。今天共有五条重点动态，核心主题是【算力平权】与【端侧模型突围】，下面快速进入正文。",
+    "coverDuration": 5.5,
+    "outroTitle": "今日 5 条速览回顾",
+    "outroSubtitle": "替换 JSON 剧本或拖拽本地截图即可自动化批量日更",
+    "outroNarration": "以上就是本期【AI晨报】的全部五条内容。欢迎点赞收藏，我们明天同一时间再见。",
+    "outroDuration": 6.0
+  },
+  "items": [
+    {
+      "id": "01",
+      "category": "开源模型",
+      "categoryColor": "accent",
+      "headline": "OpenWeight-72B 开源：消费级双卡可跑满血推理",
+      "highlightWord": "双卡可跑满血推理",
+      "summary": "采用全新分组混合量化架构，在代码与数学基准中追平闭源旗舰，并直接开放商用权重。",
+      "subScenes": [
+        {
+          "tag": "KEY FIGURE",
+          "keyFigure": "48 GB",
+          "keyFigureUnit": "最低显存门槛",
+          "pointLabel": "POINT 1 / 2",
+          "pointText": "4-bit 动态激活量化将推理显存压低 58%，两张消费级显卡即可全速本地部署。",
+          "narration": "第一条消息来自开源社区。新一代模型【OpenWeight-72B】正式开源权重，凭借动态激活量化技术，将满血推理显存压低至【48GB】。",
+          "duration": 9.5,
+          "visual": {
+            "type": "metric-hero",
+            "source": "来源：GitHub Release / 技术报告",
+            "badge": "OPEN WEIGHTS · APACHE 2.0",
+            "value": 48,
+            "prefix": "",
+            "suffix": " GB",
+            "title": "满血推理最低显存需求",
+            "subtitle": "相比上一代同参数模型降低 58%，吞吐速度提升 2.3 倍",
+            "trend": [
+              128,
+              114,
+              96,
+              80,
+              64,
+              48
+            ],
+            "trendLabels": [
+              "v1.0",
+              "v1.5",
+              "v2.0",
+              "v2.5",
+              "v3.0",
+              "v3.5"
+            ]
+          }
+        },
+        {
+          "tag": "BENCHMARK",
+          "keyFigure": "91.4%",
+          "keyFigureUnit": "LiveCodeBench 得分",
+          "pointLabel": "POINT 2 / 2",
+          "pointText": "在长上下文代码修复与竞赛数学测试中超越多款闭源主力模型。",
+          "narration": "在权威代码评测集上，它拿下了【91.4%】的成绩，直接追平甚至小幅领先主流闭源旗舰，且采用完全可商用的【Apache 2.0】协议。",
+          "duration": 9.5,
+          "visual": {
+            "type": "bar-chart",
+            "source": "来源：LiveCodeBench 2026 公开榜单",
+            "title": "主流模型代码生成准确率对比 (%)",
+            "unit": "%",
+            "bars": [
+              {
+                "label": "OpenWeight-72B (开源)",
+                "value": 91.4,
+                "highlight": true
+              },
+              {
+                "label": "Closed-Pro 3.5",
+                "value": 90.8,
+                "highlight": false
+              },
+              {
+                "label": "Frontier-Mini",
+                "value": 87.2,
+                "highlight": false
+              },
+              {
+                "label": "PrevGen-70B",
+                "value": 79.5,
+                "highlight": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "category": "安全与风控",
+      "categoryColor": "red",
+      "headline": "移动端 Hook 注入漏洞引发订阅风控升级",
+      "highlightWord": "订阅风控升级",
+      "summary": "多家云服务商开始结合设备完整性证明与服务端二次校验，封堵客户端篡改内购档位行为。",
+      "subScenes": [
+        {
+          "tag": "SECURITY ALERT",
+          "keyFigure": "72 小时",
+          "keyFigureUnit": "风控批量标记周期",
+          "pointLabel": "POINT 1 / 2",
+          "pointText": "安全团队披露客户端动态注入可绕过前端展示逻辑，拉起隐藏促销订阅页。",
+          "narration": "第二条关注安全风控。近期社区热议通过移动端动态注入拉起【低价促销订阅】的漏洞，平台已启动服务端【异常票据审计】。",
+          "duration": 9.0,
+          "visual": {
+            "type": "quote-card",
+            "source": "来源：安全公告与开发者社区通报",
+            "author": "Platform Trust & Safety",
+            "handle": "@security_advisory",
+            "quote": "我们已识别通过客户端 Hook 篡改地区与促销参数的异常订单，系统正在分批回溯校验收据签名，并收紧端侧完整性验证策略。",
+            "metrics": [
+              {
+                "label": "影响范围",
+                "value": "多端内购接口"
+              },
+              {
+                "label": "处置状态",
+                "value": "批量标记中"
+              },
+              {
+                "label": "建议措施",
+                "value": "服务端强校验"
+              }
+            ]
+          }
+        },
+        {
+          "tag": "DEFENSE FLOW",
+          "keyFigure": "3 层",
+          "keyFigureUnit": "新鉴权防线",
+          "pointLabel": "POINT 2 / 2",
+          "pointText": "从端侧环境检测、一次性签名令牌到服务端资格核验，全链路阻断重放攻击。",
+          "narration": "新防线分为三层：先做【设备完整性校验】，再由服务端签发一次性优惠凭证，最后在结算层强制核验账号历史资格。",
+          "duration": 9.0,
+          "visual": {
+            "type": "timeline-flow",
+            "source": "来源：支付安全最佳实践架构",
+            "title": "订阅防篡改三层校验流程",
+            "steps": [
+              {
+                "step": "01",
+                "title": "端侧环境证明",
+                "desc": "校验 Play Integrity / App Attest，识别注入框架与越狱环境"
+              },
+              {
+                "step": "02",
+                "title": "动态签名载荷",
+                "desc": "促销商品 ID 与价格仅由后端下发短期加密 Token，前端不可伪造"
+              },
+              {
+                "step": "03",
+                "title": "服务端收据核销",
+                "desc": "回调验签并交叉比对历史订阅记录，拦截异常低价拉起"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "category": "开发工具",
+      "categoryColor": "dark",
+      "headline": "LocalForge 发布：纯浏览器零依赖 AI 工作流编排器",
+      "highlightWord": "零依赖 AI 工作流",
+      "summary": "单周 GitHub 星标破 1.8 万，支持一键把网页动画、TTS 配音与 FFmpeg 串成自动化视频管线。",
+      "subScenes": [
+        {
+          "tag": "OPEN SOURCE",
+          "keyFigure": "18.4k",
+          "keyFigureUnit": "GitHub Stars",
+          "pointLabel": "POINT 1 / 1",
+          "pointText": "原生支持声明式 JSON 分镜脚本与无头浏览器 60fps 逐帧管道导出。",
+          "narration": "第三条来看开发者工具。开源项目【LocalForge】一周内暴涨【1.8万星】，支持用网页模板加无头浏览器，全自动逐帧渲染高清资讯视频。",
+          "duration": 9.5,
+          "visual": {
+            "type": "repo-card",
+            "source": "来源：GitHub Trending 今日榜首",
+            "repo": "localforge-dev / storyboard-engine",
+            "description": "Deterministic HTML-to-MP4 editorial video renderer with Edge-TTS audio timeline sync and zero cloud lock-in.",
+            "language": "TypeScript / Python",
+            "stars": "18,420",
+            "forks": "1,940",
+            "license": "MIT",
+            "tags": [
+              "playwright",
+              "ffmpeg",
+              "editorial-video",
+              "tts-sync"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "category": "芯片与硬件",
+      "categoryColor": "accent",
+      "headline": "三款端侧 AI 加速模组实测：能效比成决胜指标",
+      "highlightWord": "能效比成决胜指标",
+      "summary": "在 15W 功耗红线下，新一代 NPU 内存带宽翻倍，让轻薄本离线运行多模态助手成为常态。",
+      "subScenes": [
+        {
+          "tag": "SPEC COMPARISON",
+          "keyFigure": "2.1x",
+          "keyFigureUnit": "每瓦特 Token 吞吐提升",
+          "pointLabel": "POINT 1 / 1",
+          "pointText": "统一内存带宽突破 256 GB/s，彻底缓解端侧大模型生成阶段的访存瓶颈。",
+          "narration": "第四条是硬件实测。最新发布的端侧加速模组在【15瓦】功耗下实现了【2.1倍】的能效提升，离线生成速度突破每秒【68 Token】。",
+          "duration": 9.5,
+          "visual": {
+            "type": "comparison-table",
+            "source": "来源：极客硬件实验室实测汇总",
+            "title": "2026 主流端侧 AI 模组核心参数横评",
+            "columns": [
+              "测试指标",
+              "NeoCore M5",
+              "EdgePulse X2",
+              "上一代基准"
+            ],
+            "rows": [
+              [
+                "INT4 算力",
+                "85 TOPS",
+                "72 TOPS",
+                "45 TOPS"
+              ],
+              [
+                "内存带宽",
+                "256 GB/s",
+                "192 GB/s",
+                "128 GB/s"
+              ],
+              [
+                "7B 首字延迟",
+                "0.18 s",
+                "0.26 s",
+                "0.52 s"
+              ],
+              [
+                "持续生成速度",
+                "68 tok/s",
+                "51 tok/s",
+                "29 tok/s"
+              ],
+              [
+                "典型满载功耗",
+                "15 W",
+                "18 W",
+                "22 W"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "category": "行业报告",
+      "categoryColor": "dark",
+      "headline": "企业 Agent 落地调查：64% 团队已从对话转向自动化执行",
+      "highlightWord": "64% 团队转向执行",
+      "summary": "客服工单、财税对账与代码审查成为投资回报最快的三大场景，但权限审计仍是最大阻力。",
+      "subScenes": [
+        {
+          "tag": "SURVEY DATA",
+          "keyFigure": "64%",
+          "keyFigureUnit": "已部署执行型 Agent",
+          "pointLabel": "POINT 1 / 1",
+          "pointText": "相比去年同期翻了一番，平均为研发与运营团队节省 28% 的重复工时。",
+          "narration": "最后看一份行业调研。报告显示，已有【64%】的受访企业将大模型从单纯问答升级为【自动化执行 Agent】，其中代码审查与报表处理回报最快。",
+          "duration": 9.5,
+          "visual": {
+            "type": "bar-chart",
+            "source": "来源：2026 全球企业 AI 落地白皮书（样本 N=1,200）",
+            "title": "企业执行型 Agent 高频落地场景占比 (%)",
+            "unit": "%",
+            "bars": [
+              {
+                "label": "代码审查与测试修复",
+                "value": 68,
+                "highlight": true
+              },
+              {
+                "label": "数据报表与财务对账",
+                "value": 61,
+                "highlight": true
+              },
+              {
+                "label": "智能客服与工单闭环",
+                "value": 54,
+                "highlight": false
+              },
+              {
+                "label": "市场情报与日报自动生成",
+                "value": 47,
+                "highlight": false
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

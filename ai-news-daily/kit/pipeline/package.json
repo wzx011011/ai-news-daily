@@ -1,0 +1,14 @@
+{
+  "name": "ai-daily-video-pipeline",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic 1080p 60fps HTML-to-MP4 editorial daily news video pipeline",
+  "scripts": {
+    "install-browser": "npx playwright install chromium",
+    "render": "node 2_render_frames.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}

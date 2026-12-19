@@ -1,0 +1,75 @@
+# Python and local environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv*/
+venv*/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Binary media and generated deliveries
+*.mp4
+*.m4v
+*.mkv
+*.mov
+*.avi
+*.webm
+*.flv
+*.m4a
+*.wav
+*.mp3
+*.aac
+*.flac
+*.ogg
+*.opus
+
+# Download caches, partial transfers, and logs
+downloads/
+youtube/
+*.part
+*.log
+*.stderr.log
+*.stdout.log
+*.log.stderr
+*.log.stdout
+
+# Models and bundled binaries
+model-cache/
+**/models--*/
+*.bin
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+work/video-tools/
+work/gpt-sovits/
+*.exe
+*.dll
+
+# Scratch images
+*.png
+*.jpg
+*.jpeg
+*.bmp
+*.gif
+
+# Secrets and editor files
+.env
+*.env
+!*.env.example
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+.zcode/
+
+# Local production state, models, tokens, media and third-party dependencies
+work/*
+!work/kit_daily_chain.py
+!work/bili_qr_login.py
+!work/bili_list_mine.py
+node_modules/

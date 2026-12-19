@@ -1,0 +1,151 @@
+{
+  "meta": {
+    "brand": "全球科技财经",
+    "edition": "Vol.1121",
+    "date": "2026.11.21",
+    "theme": "blue",
+    "coverKicker": "GLOBAL TECH & FINANCE BRIEF",
+    "coverTitle": "云资本开支再创新高",
+    "coverSubtitle": "本期 3 条核心财经快讯 · 演示一键切换新闻源与主题配色",
+    "coverNarration": "欢迎收看【全球科技财经】。换上财经蓝主题与全新数据脚本后，整体报刊排版与动效节奏依然保持高度一致。",
+    "coverDuration": 5.0,
+    "outroTitle": "今日 3 条财经要点回顾",
+    "outroSubtitle": "数据与版式彻底解耦，一套引擎适配多条栏目线",
+    "outroNarration": "以上就是本期科技财经快讯的全部内容，感谢观看。",
+    "outroDuration": 5.0
+  },
+  "items": [
+    {
+      "id": "01",
+      "category": "财报速递",
+      "categoryColor": "accent",
+      "headline": "北美四大云厂商季度 AI 资本开支突破 820 亿美元",
+      "highlightWord": "突破 820 亿美元",
+      "summary": "推理集群扩容成为最大增量，定制 ASIC 芯片占比首次超过三成。",
+      "subScenes": [
+        {
+          "tag": "CAPEX RECORD",
+          "keyFigure": "$820 亿",
+          "keyFigureUnit": "单季合并资本开支",
+          "pointLabel": "POINT 1 / 1",
+          "pointText": "同比增长 39%，管理层强调推理侧变现效率已开始覆盖折旧成本。",
+          "narration": "第一条看财报数据。北美四大云巨头单季 AI 基础设施投入合计达到【820亿美元】，同比增长【39%】，重心明显向推理集群倾斜。",
+          "duration": 9.0,
+          "visual": {
+            "type": "metric-hero",
+            "source": "来源：各公司季度财报电话会披露",
+            "badge": "CLOUD CAPEX · Q3 2026",
+            "value": 820,
+            "prefix": "$",
+            "suffix": " 亿",
+            "title": "四大云厂商单季 AI 资本开支",
+            "subtitle": "同比大增 39%，自研推理 ASIC 采购占比升至 32%",
+            "trend": [
+              420,
+              495,
+              560,
+              645,
+              730,
+              820
+            ],
+            "trendLabels": [
+              "25Q2",
+              "25Q3",
+              "25Q4",
+              "26Q1",
+              "26Q2",
+              "26Q3"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "category": "新能源与智驾",
+      "categoryColor": "dark",
+      "headline": "端到端智驾城市领航接管里程提升至 420 公里",
+      "highlightWord": "提升至 420 公里",
+      "summary": "视觉语言导航模块上线后，复杂施工路段与无保护左转通过率显著改善。",
+      "subScenes": [
+        {
+          "tag": "ROAD TEST",
+          "keyFigure": "420 km",
+          "keyFigureUnit": "平均无接管里程",
+          "pointLabel": "POINT 1 / 1",
+          "pointText": "实测涵盖晚高峰雨雾与环岛汇入场景，舒适度评分创历史新高。",
+          "narration": "第二条关注智能驾驶。最新城市领航版本在第三方百城实测中，平均无接管里程提升至【420公里】，复杂路口博弈表现更接近人类老司机。",
+          "duration": 9.0,
+          "visual": {
+            "type": "bar-chart",
+            "source": "来源：第三方智能驾驶公开实测报告",
+            "title": "城市 NOA 平均接管间隔里程对比 (km)",
+            "unit": " km",
+            "bars": [
+              {
+                "label": "V15 端到端新版",
+                "value": 420,
+                "highlight": true
+              },
+              {
+                "label": "竞品方案 A",
+                "value": 345,
+                "highlight": false
+              },
+              {
+                "label": "竞品方案 B",
+                "value": 290,
+                "highlight": false
+              },
+              {
+                "label": "上一代规则融合版",
+                "value": 165,
+                "highlight": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "category": "投融资",
+      "categoryColor": "red",
+      "headline": "具身智能初创公司完成 3.5 亿美元 B 轮融资",
+      "highlightWord": "3.5 亿美元 B 轮",
+      "summary": "资金将用于建设千台级真机数据采集工厂，重点切入柔性装配与仓储分拣。",
+      "subScenes": [
+        {
+          "tag": "FUNDING",
+          "keyFigure": "$3.5 亿",
+          "keyFigureUnit": "B 轮融资总额",
+          "pointLabel": "POINT 1 / 1",
+          "pointText": "投后估值突破 24 亿美元，已与三家头部汽车主机厂签署试点交付协议。",
+          "narration": "第三条投融资动态。具身智能企业宣布完成【3.5亿美元】B轮融资，重点打造千台级真机数据采集产线，加速工业装配落地。",
+          "duration": 9.0,
+          "visual": {
+            "type": "quote-card",
+            "source": "来源：官方新闻稿",
+            "author": "Founder & CEO",
+            "handle": "Embodied Robotics Inc.",
+            "quote": "决定人形机器人能否走出实验室的，不再是演示视频里的单个动作，而是百万小时级真实产线数据下的长尾泛化能力。",
+            "metrics": [
+              {
+                "label": "融资轮次",
+                "value": "Series B"
+              },
+              {
+                "label": "融资金额",
+                "value": "$3.5 亿"
+              },
+              {
+                "label": "落地场景",
+                "value": "汽车装配/仓储"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

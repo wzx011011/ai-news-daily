@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Daily Studio v2 Pro · 报刊杂志风网页逐帧视频引擎</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="fonts/local-fonts.css">
+<style>
+  :root {
+    --paper-bg: #F5F3EE;
+    --paper-card: #FFFFFF;
+    --paper-muted: #EBE7DE;
+    --ink: #16181A;
+    --ink-soft: #4A4F55;
+    --ink-light: #7A8087;
+    --border: #DCD7CC;
+    --accent: #1F9D55;
+    --accent-soft: rgba(31, 157, 85, 0.16);
+    --accent-bright: #2ECC71;
+    --danger: #C93B2B;
+    --serif: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', Georgia, serif;
+    --sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif;
+    --mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+  }
+
+  body[data-theme="blue"] {
+    --accent: #1D5B9E;
+    --accent-soft: rgba(29, 91, 158, 0.16);
+    --accent-bright: #4DA3FF;
+  }
+  body[data-theme="red"] {
+    --accent: #B83227;
+    --accent-soft: rgba(184, 50, 39, 0.16);
+    --accent-bright: #FF6B5B;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #141618;
+    color: var(--ink);
+    font-family: var(--sans);
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .app-shell { display: flex; flex-direction: column; width: 100vw; height: 100vh; }
+
+  .topbar {
+    height: 54px; background: #1B1E22; border-bottom: 1px solid #2D3238;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; color: #E8ECEF; gap: 12px; flex-shrink: 0;
+  }
+  .topbar-group { display: flex; align-items: center; gap: 8px; }
+  .logo-badge { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; margin-right: 8px; }
+  .logo-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent-bright); box-shadow: 0 0 10px var(--accent-bright); }
+
+  .btn {
+    background: #272C33; color: #E8ECEF; border: 1px solid #383F49;
+    padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn:hover { background: #323942; border-color: #4D5663; }
+  .btn.active, .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .select-pill {
+    background: #272C33; color: #E8ECEF; border: 1px solid #383F49;
+    padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .theme-dots { display: flex; align-items: center; gap: 6px; padding: 0 6px; }
+  .theme-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+  .theme-dot.active { border-color: #fff; transform: scale(1.15); }
+
+  .stage-viewport {
+    flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; background: radial-gradient(circle at center, #22262B 0%, #111315 100%);
+  }
+  .stage-scaler {
+    width: 1920px; height: 1080px; transform-origin: center center;
+    position: relative; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+  }
+
+  body.render-mode .topbar, body.render-mode .controlbar,
+  body.clean-mode .topbar, body.clean-mode .controlbar { display: none !important; }
+  body.render-mode .stage-viewport { background: var(--paper-bg); }
+  body.render-mode .stage-scaler { box-shadow: none; }
+
+  .clean-exit-hint {
+    display: none; position: fixed; top: 14px; right: 18px;
+    background: rgba(20, 22, 24, 0.72); color: #fff; padding: 6px 12px;
+    border-radius: 99px; font-size: 12px; z-index: 9999; cursor: pointer;
+  }
+  body.clean-mode .clean-exit-hint { display: block; }
+  body.render-mode .clean-exit-hint { display: none !important; }
+
+  /* =========================================================
+     1920x1080 EDITORIAL NEWSPAPER STAGE (v2 Pro)
+     ========================================================= */
+  #stage {
+    width: 1920px; height: 1080px;
+    background-color: var(--paper-bg);
+    background-image:
+      linear-gradient(to right, rgba(22,24,26,0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(22,24,26,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    position: relative; overflow: hidden; color: var(--ink);
+  }
+
+  .masthead {
+    position: absolute; top: 0; left: 0; right: 0; height: 82px; padding: 0 64px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 2px solid var(--ink); background: rgba(245, 243, 238, 0.96); z-index: 20;
+  }
+  .masthead-left { display: flex; align-items: center; gap: 18px; }
+  .brand-stamp {
+    background: var(--ink); color: #fff; font-family: var(--serif);
+    font-weight: 900; font-size: 24px; padding: 6px 16px; letter-spacing: 2px;
+    display: inline-flex; align-items: center; gap: 10px;
+  }
+  .brand-stamp::before { content: ""; width: 10px; height: 10px; background: var(--accent-bright); display: inline-block; }
+  .edition-meta { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--ink-soft); letter-spacing: 0.8px; }
+  .masthead-right { display: flex; align-items: center; gap: 24px; }
+  .chapter-counter { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--ink); }
+  .chapter-counter span { color: var(--ink-light); font-weight: 500; }
+  .top-progress-track { width: 340px; height: 8px; background: var(--paper-muted); border: 1px solid var(--border); overflow: hidden; }
+  .top-progress-fill { height: 100%; width: 0%; background: var(--accent); }
+
+  .scene-layer {
+    position: absolute; top: 82px; left: 0; right: 0; bottom: 112px;
+    padding: 38px 64px 24px 64px;
+  }
+
+  /* COVER SLIDE */
+  .cover-layout {
+    width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center;
+    border-top: 6px solid var(--ink); border-bottom: 2px solid var(--ink); padding: 44px 20px;
+  }
+  .cover-kicker { font-family: var(--mono); font-size: 22px; font-weight: 700; letter-spacing: 4px; color: var(--accent); margin-bottom: 20px; }
+  .cover-title { font-family: var(--serif); font-size: 102px; font-weight: 900; line-height: 1.12; color: var(--ink); letter-spacing: -1px; margin-bottom: 26px; }
+  .cover-subtitle { font-size: 30px; color: var(--ink-soft); font-weight: 500; max-width: 1320px; line-height: 1.48; margin-bottom: 42px; }
+  .cover-index-strip { display: grid; gap: 18px; border-top: 1px solid var(--border); padding-top: 26px; }
+  .cover-index-item {
+    background: var(--paper-card); border: 1px solid var(--border); border-top: 4px solid var(--ink);
+    padding: 18px 20px; transition: none;
+  }
+  .cover-index-item.beat-active {
+    border-top-color: var(--accent);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.08);
+    transform: translateY(-4px);
+  }
+  .cover-index-num { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--accent); margin-bottom: 8px; }
+  .cover-index-head { font-family: var(--serif); font-size: 20px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+
+  /* NEWS SPLIT LAYOUT */
+  .news-layout { width: 100%; height: 100%; display: grid; grid-template-columns: 585px 1fr; gap: 42px; }
+  .left-col { display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid var(--border); padding-right: 38px; }
+  .left-top { display: flex; flex-direction: column; gap: 18px; }
+  .cat-row { display: flex; align-items: center; gap: 14px; }
+  .news-id-box { font-family: var(--mono); font-size: 26px; font-weight: 800; color: var(--ink); border: 2px solid var(--ink); padding: 2px 12px; line-height: 1.2; }
+  .cat-badge { font-size: 20px; font-weight: 800; padding: 5px 16px; color: #fff; letter-spacing: 1px; }
+  .cat-badge.accent { background: var(--accent); }
+  .cat-badge.red { background: var(--danger); }
+  .cat-badge.dark { background: var(--ink); }
+
+  .news-headline { font-family: var(--serif); font-size: 44px; font-weight: 900; line-height: 1.24; color: var(--ink); }
+  .hl-mark { position: relative; display: inline; z-index: 1; padding: 0 4px; }
+  .hl-mark::before {
+    content: ""; position: absolute; left: 0; bottom: 4px; height: 42%;
+    width: var(--hl-progress, 0%); background: var(--accent-soft);
+    border-bottom: 3px solid var(--accent); z-index: -1;
+  }
+  .news-summary { font-size: 22px; line-height: 1.52; color: var(--ink-soft); border-left: 4px solid var(--border); padding-left: 16px; }
+
+  .subscene-stack { display: flex; flex-direction: column; gap: 16px; }
+  .key-figure-card {
+    background: var(--paper-card); border: 1px solid var(--border); border-left: 6px solid var(--accent);
+    padding: 20px 24px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
+  }
+  .kf-tag { font-family: var(--mono); font-size: 15px; font-weight: 700; letter-spacing: 2px; color: var(--accent); margin-bottom: 6px; }
+  .kf-value-row { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .kf-value { font-family: var(--serif); font-size: 52px; font-weight: 900; color: var(--ink); line-height: 1.06; }
+  .kf-unit { font-size: 20px; font-weight: 600; color: var(--ink-soft); }
+
+  .point-card { background: var(--ink); color: #F4F5F7; padding: 20px 24px; position: relative; }
+  .point-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .point-label { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--accent-bright); letter-spacing: 1.5px; }
+  .sub-dots { display: flex; gap: 6px; align-items: center; }
+  .sub-dot { width: 16px; height: 4px; background: rgba(255,255,255,0.22); }
+  .sub-dot.active { background: var(--accent-bright); }
+  .point-text { font-size: 21px; line-height: 1.48; font-weight: 500; }
+  .beat-progress-bar {
+    margin-top: 14px; height: 4px; width: 100%; background: rgba(255,255,255,0.14); overflow: hidden;
+  }
+  .beat-progress-fill { height: 100%; width: 0%; background: var(--accent-bright); }
+
+  /* RIGHT VISUAL SHOWCASE FRAME */
+  .right-col {
+    position: relative; background: var(--paper-card); border: 2px solid var(--ink);
+    box-shadow: 12px 12px 0 rgba(22, 24, 26, 0.08); overflow: hidden; display: flex; flex-direction: column;
+  }
+  .right-col.drag-over { outline: 5px dashed var(--accent); outline-offset: -10px; }
+
+  .visual-canvas {
+    flex: 1; position: relative; overflow: hidden; padding: 42px 50px 70px 50px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .visual-canvas.media-full { padding: 0; background: #101214; }
+
+  .source-pill {
+    position: absolute; left: 24px; bottom: 18px;
+    background: rgba(22, 24, 26, 0.92); color: #F5F3EE; font-size: 17px; font-weight: 600;
+    padding: 7px 16px; letter-spacing: 0.4px; z-index: 18; border-left: 4px solid var(--accent-bright);
+  }
+
+  /* Browser Chrome Header for Real Evidence Screenshots / Videos */
+  .evidence-chrome {
+    height: 44px; background: #1B1E22; color: #D7DCE2;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; border-bottom: 2px solid var(--ink); flex-shrink: 0; z-index: 16;
+  }
+  .chrome-dots { display: flex; gap: 7px; }
+  .chrome-dot { width: 10px; height: 10px; border-radius: 50%; background: #4C535D; }
+  .chrome-url {
+    font-family: var(--mono); font-size: 15px; color: #C5CDD6;
+    background: #111315; padding: 4px 16px; border-radius: 4px; max-width: 720px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .chrome-live {
+    font-family: var(--mono); font-size: 13px; font-weight: 700;
+    color: var(--accent-bright); letter-spacing: 1.2px;
+  }
+
+  /* Visual 1: Metric Hero (No fake chart when trend absent!) */
+  .v-badge {
+    display: inline-block; font-family: var(--mono); font-size: 16px; font-weight: 700;
+    letter-spacing: 2px; color: var(--accent); background: var(--accent-soft);
+    padding: 6px 14px; margin-bottom: 18px; align-self: flex-start;
+  }
+  .v-metric-val { font-family: var(--serif); font-size: 138px; font-weight: 900; color: var(--ink); line-height: 1.0; margin-bottom: 16px; }
+  .v-metric-title { font-family: var(--serif); font-size: 40px; font-weight: 800; margin-bottom: 12px; }
+  .v-metric-sub { font-size: 25px; color: var(--ink-soft); margin-bottom: 30px; line-height: 1.45; }
+  .v-trend-box { width: 100%; height: 225px; background: #FAF9F5; border: 1px solid var(--border); padding: 16px 22px; }
+
+  /* Live Beat Callout Ticker for Metric Hero (when no trend chart) */
+  .v-live-callout {
+    margin-top: 12px;
+    background: #FAF9F5;
+    border: 1px solid var(--border);
+    border-left: 6px solid var(--accent);
+    padding: 26px 30px;
+  }
+  .v-callout-kicker {
+    font-family: var(--mono); font-size: 14px; font-weight: 700;
+    color: var(--accent); letter-spacing: 2px; margin-bottom: 10px;
+    display: flex; justify-content: space-between;
+  }
+  .v-callout-text {
+    font-family: var(--serif); font-size: 30px; font-weight: 700; line-height: 1.48; color: var(--ink);
+  }
+  .v-callout-text .kw { color: var(--accent); }
+
+  /* Visual 2: Bar Chart */
+  .v-card-title { font-family: var(--serif); font-size: 36px; font-weight: 800; margin-bottom: 10px; }
+  .v-card-sub { font-size: 22px; color: var(--ink-soft); margin-bottom: 28px; padding-bottom: 14px; border-bottom: 2px solid var(--ink); }
+  .bar-list { display: flex; flex-direction: column; gap: 26px; }
+  .bar-row { display: flex; flex-direction: column; gap: 10px; padding: 10px 14px; border-left: 4px solid transparent; }
+  .bar-row.beat-active { background: var(--accent-soft); border-left-color: var(--accent); }
+  .bar-meta { display: flex; justify-content: space-between; font-size: 24px; font-weight: 700; }
+  .bar-track { width: 100%; height: 34px; background: var(--paper-muted); overflow: hidden; }
+  .bar-fill { height: 100%; background: #8E959E; }
+  .bar-fill.highlight { background: var(--accent); }
+
+  /* Visual 3: Quote Card (Supports attribution/badge + progressive beat highlight) */
+  .quote-box { background: #FAF9F6; border: 1px solid var(--border); border-top: 6px solid var(--ink); padding: 42px 46px; }
+  .quote-author-row { display: flex; align-items: center; gap: 18px; margin-bottom: 26px; }
+  .quote-avatar {
+    width: 62px; height: 62px; border-radius: 50%; background: var(--ink); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 26px; font-weight: 900;
+  }
+  .quote-author { font-size: 26px; font-weight: 800; }
+  .quote-handle { font-family: var(--mono); font-size: 17px; color: var(--ink-light); }
+  .quote-body { font-family: var(--serif); font-size: 36px; line-height: 1.58; color: var(--ink); margin-bottom: 28px; font-weight: 700; }
+  .quote-clause { padding: 2px 4px; }
+  .quote-clause.beat-active { background: var(--accent-soft); border-bottom: 3px solid var(--accent); }
+  .quote-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; border-top: 1px solid var(--border); padding-top: 22px; }
+  .qm-label { font-size: 16px; color: var(--ink-light); margin-bottom: 4px; }
+  .qm-val { font-size: 24px; font-weight: 800; color: var(--accent); }
+
+  /* Visual 4: Repo Card (Supports BOTH GitHub stats AND structured rows[] list) */
+  .repo-box { background: #0F141A; color: #E6EDF3; border-radius: 10px; padding: 44px 48px; box-shadow: 0 20px 50px rgba(0,0,0,0.16); }
+  .repo-badge-dark {
+    display: inline-block; font-family: var(--mono); font-size: 15px; font-weight: 700;
+    color: var(--accent-bright); background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.16); padding: 5px 14px; margin-bottom: 18px; letter-spacing: 2px;
+  }
+  .repo-path { font-family: var(--mono); font-size: 36px; font-weight: 700; color: #58A6FF; margin-bottom: 16px; }
+  .repo-title-zh { font-family: var(--serif); font-size: 42px; font-weight: 900; color: #FFFFFF; margin-bottom: 10px; }
+  .repo-desc { font-size: 24px; line-height: 1.5; color: #B1BAC4; margin-bottom: 28px; }
+  .repo-rows { display: flex; flex-direction: column; gap: 16px; }
+  .repo-row-item {
+    display: grid; grid-template-columns: 52px 1fr; gap: 16px; align-items: center;
+    padding: 20px 24px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.10); border-left: 5px solid rgba(255,255,255,0.2);
+    font-size: 24px; line-height: 1.4; color: #C9D1D9;
+  }
+  .repo-row-item.beat-active {
+    background: rgba(255,255,255,0.11);
+    border-color: var(--accent-bright);
+    border-left-color: var(--accent-bright);
+    color: #FFFFFF;
+    font-weight: 700;
+    transform: translateX(6px);
+  }
+  .repo-row-idx { font-family: var(--mono); font-size: 22px; font-weight: 800; color: var(--accent-bright); }
+  .repo-tags { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 30px; }
+  .repo-tag { background: rgba(56, 139, 253, 0.16); color: #79C0FF; border: 1px solid rgba(56, 139, 253, 0.35); padding: 6px 16px; border-radius: 99px; font-family: var(--mono); font-size: 17px; }
+  .repo-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; border-top: 1px solid #2A313C; padding-top: 24px; }
+  .rs-label { font-size: 15px; color: #8B949E; font-family: var(--mono); }
+  .rs-val { font-size: 28px; font-weight: 800; color: #fff; margin-top: 4px; }
+
+  /* Visual 5 & 6: Comparison Table & Timeline Flow */
+  .spec-table { width: 100%; border-collapse: collapse; font-size: 23px; }
+  .spec-table th { text-align: left; padding: 16px 18px; background: var(--ink); color: #fff; font-weight: 700; }
+  .spec-table th.col-win { background: var(--accent); }
+  .spec-table td { padding: 18px 18px; border-bottom: 1px solid var(--border); font-weight: 600; }
+  .spec-table td.col-win { background: var(--accent-soft); color: var(--ink); font-weight: 900; }
+  .spec-table tr.beat-active td { background: rgba(255, 224, 102, 0.28); }
+
+  .flow-list { display: flex; flex-direction: column; gap: 20px; }
+  .flow-item {
+    display: grid; grid-template-columns: 84px 1fr; gap: 22px; align-items: center;
+    background: #FAF9F5; border: 1px solid var(--border); border-left: 6px solid #B6B1A6; padding: 22px 26px;
+  }
+  .flow-item.beat-active {
+    background: #FFFFFF; border-left-color: var(--accent);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.08); transform: translateX(6px);
+  }
+  .flow-step { font-family: var(--mono); font-size: 38px; font-weight: 900; color: var(--accent); text-align: center; }
+  .flow-title { font-family: var(--serif); font-size: 28px; font-weight: 800; margin-bottom: 6px; }
+  .flow-desc { font-size: 21px; color: var(--ink-soft); line-height: 1.42; }
+
+  /* Visual 7: Out-of-Bounds-Proof Adaptive Virtual Camera + Spotlight + Viewfinder */
+  .media-stage {
+    flex: 1; width: 100%; position: relative; overflow: hidden;
+    background: #14171A;
+  }
+  .media-pan-layer {
+    position: absolute; top: 0; left: 0; width: 100%;
+    transform-origin: 0 0; will-change: transform;
+  }
+  .media-asset {
+    width: 100%; height: auto; display: block;
+  }
+  .media-asset.video-fit {
+    width: 100%; height: 100%; object-fit: contain; background: #0B0D0F;
+  }
+  .spotlight-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 4;
+  }
+  .highlight-box {
+    position: absolute;
+    background: rgba(255, 226, 64, 0.24);
+    border: 2.5px solid var(--accent-bright);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+    pointer-events: none; transform-origin: left center; z-index: 6;
+  }
+  .highlight-box::before, .highlight-box::after {
+    content: ""; position: absolute; width: 14px; height: 14px;
+    border-color: #FFFFFF; border-style: solid;
+  }
+  .highlight-box::before {
+    top: -4px; left: -4px; border-width: 3px 0 0 3px;
+  }
+  .highlight-box::after {
+    bottom: -4px; right: -4px; border-width: 0 3px 3px 0;
+  }
+  .anchor-callout-tag {
+    position: absolute; left: 0;
+    background: rgba(18, 20, 22, 0.94); color: #FFFFFF;
+    border-left: 4px solid var(--accent-bright);
+    padding: 5px 12px; font-size: 16px; font-weight: 700;
+    white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    z-index: 8; pointer-events: none;
+  }
+  .anchor-callout-tag.above { bottom: calc(100% + 8px); }
+  .anchor-callout-tag.below { top: calc(100% + 8px); }
+
+  /* Preview-only Safe-Zone Ruler & Live Camera Telemetry (Hidden in render-mode!) */
+  .safe-ruler-overlay {
+    display: none; position: absolute; left: 44px; right: 44px; top: 64px; bottom: 86px;
+    border: 2px dashed rgba(46, 204, 113, 0.85); border-radius: 6px;
+    pointer-events: none; z-index: 25;
+    box-shadow: inset 0 0 0 1px rgba(46, 204, 113, 0.25);
+  }
+  .safe-ruler-badge {
+    position: absolute; top: 8px; right: 10px;
+    background: rgba(18, 20, 22, 0.88); color: #2ECC71;
+    border: 1px solid rgba(46, 204, 113, 0.6);
+    font-family: var(--mono); font-size: 13px; font-weight: 700;
+    padding: 4px 10px; border-radius: 4px;
+  }
+  .safe-ruler-badge.warn { color: #F5B041; border-color: rgba(245, 176, 65, 0.7); }
+  body.ruler-on .safe-ruler-overlay { display: block; }
+  body.render-mode .safe-ruler-overlay { display: none !important; }
+  .intro-pill {
+    display: none; font-family: var(--mono); font-size: 12px; font-weight: 700;
+    color: #2ECC71; background: rgba(46, 204, 113, 0.14); border: 1px solid rgba(46, 204, 113, 0.4);
+    padding: 4px 10px; border-radius: 99px; white-space: nowrap;
+  }
+  .intro-pill.show { display: inline-flex; }
+
+  /* Visual 8: Editorial Clip (Paywall fallback using real og:image) */
+  .clip-layout {
+    flex: 1; display: flex; flex-direction: column; background: #FAF9F5;
+  }
+  .clip-hero-wrap {
+    height: 54%; width: 100%; overflow: hidden; position: relative; border-bottom: 2px solid var(--ink);
+  }
+  .clip-hero-img { width: 100%; height: 100%; object-fit: cover; }
+  .clip-site-tag {
+    position: absolute; top: 18px; left: 20px; background: var(--ink); color: #fff;
+    font-family: var(--mono); font-size: 16px; font-weight: 700; padding: 6px 14px; letter-spacing: 1.5px;
+  }
+  .clip-body { flex: 1; padding: 28px 36px 64px 36px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+  .clip-title { font-family: var(--serif); font-size: 34px; font-weight: 900; line-height: 1.3; }
+  .clip-excerpt { font-size: 23px; line-height: 1.52; color: var(--ink-soft); }
+
+  /* OUTRO RECAP */
+  .outro-layout { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; }
+  .outro-title { font-family: var(--serif); font-size: 62px; font-weight: 900; margin-bottom: 10px; }
+  .outro-sub { font-size: 25px; color: var(--ink-soft); margin-bottom: 34px; }
+  .outro-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .outro-card {
+    background: var(--paper-card); border: 1px solid var(--border); border-left: 6px solid var(--accent);
+    padding: 22px 26px; display: flex; gap: 18px; align-items: flex-start;
+  }
+  .outro-num { font-family: var(--mono); font-size: 28px; font-weight: 900; color: var(--accent); }
+  .outro-head { font-family: var(--serif); font-size: 24px; font-weight: 800; line-height: 1.35; }
+
+  /* BOTTOM 1-LINE SUBTITLE BAR (Hard capped so it NEVER overflows upward!) */
+  .subtitle-zone {
+    position: absolute; left: 64px; right: 64px; bottom: 20px; height: 80px;
+    display: flex; align-items: center; justify-content: center; z-index: 30;
+  }
+  .subtitle-pill {
+    background: rgba(18, 20, 22, 0.95); color: #F6F7F8;
+    border-left: 7px solid var(--accent-bright);
+    padding: 15px 30px; font-size: 30px; font-weight: 700; line-height: 1.3;
+    max-width: 1760px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    letter-spacing: 0.4px; display: inline-flex; align-items: center; gap: 18px;
+  }
+  .subtitle-pill.compact { font-size: 25px; padding: 13px 26px; }
+  .subtitle-text {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .subtitle-text .kw { color: var(--accent-bright); font-weight: 900; }
+  .caption-ticker {
+    font-family: var(--mono); font-size: 16px; font-weight: 700;
+    color: rgba(255,255,255,0.55); background: rgba(255,255,255,0.08);
+    padding: 4px 10px; border-radius: 4px; flex-shrink: 0;
+  }
+
+  .controlbar {
+    height: 60px; background: #1B1E22; border-top: 1px solid #2D3238;
+    padding: 0 20px; display: flex; align-items: center; gap: 14px; color: #E8ECEF; flex-shrink: 0;
+  }
+  .timecode { font-family: var(--mono); font-size: 13px; color: #AEB6BF; min-width: 130px; }
+  .scrubber { flex: 1; accent-color: var(--accent-bright); cursor: pointer; height: 6px; }
+
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(10, 12, 14, 0.78);
+    z-index: 9000; align-items: center; justify-content: center; padding: 24px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: 820px; max-width: 96vw; max-height: 88vh; background: #1E2227; color: #E8ECEF;
+    border: 1px solid #353C45; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head { padding: 16px 22px; border-bottom: 1px solid #2F3640; display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+  .modal-body { padding: 18px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .modal-textarea {
+    width: 100%; height: 360px; background: #14171A; color: #DCE4EC;
+    border: 1px solid #353C45; border-radius: 8px; padding: 14px; font-family: var(--mono); font-size: 13px; line-height: 1.55;
+  }
+  .modal-foot { padding: 14px 22px; border-top: 1px solid #2F3640; display: flex; justify-content: flex-end; gap: 10px; }
+</style>
+</head>
+<body data-theme="red">
+
+<div class="clean-exit-hint" id="btnExitClean">按 ESC 或点击退出纯净模式</div>
+
+<div class="app-shell">
+  <div class="topbar">
+    <div class="topbar-group">
+      <div class="logo-badge"><span class="logo-dot"></span>AI Daily Studio v2 Pro</div>
+      <select class="select-pill" id="datasetSelect">
+        <option value="v1124">实盘样例：1124 AI 快讯（红报刊）</option>
+        <option value="ai">示例剧本：AI 开源晨报（经典绿）</option>
+      </select>
+      <div class="theme-dots">
+        <div class="theme-dot" data-theme-pick="green" style="background:#1F9D55;"></div>
+        <div class="theme-dot" data-theme-pick="blue" style="background:#1D5B9E;"></div>
+        <div class="theme-dot active" data-theme-pick="red" style="background:#B83227;"></div>
+      </div>
+    </div>
+    <div class="topbar-group">
+      <button class="btn" id="btnJsonEditor">编辑 / 导入 JSON</button>
+      <label class="btn">
+        拖入/替换真实截图或视频
+        <input type="file" id="mediaUploadInput" accept="image/*,video/mp4,video/webm" style="display:none;" />
+      </label>
+      <button class="btn" id="btnAddHighlight">+ 划重点框</button>
+      <button class="btn" id="btnRuler">安全区标尺：关</button>
+      <button class="btn" id="btnTTS">语音预览：关</button>
+      <button class="btn" id="btnCleanMode">纯净模式</button>
+    </div>
+  </div>
+
+  <div class="stage-viewport" id="stageViewport">
+    <div class="stage-scaler" id="stageScaler">
+      <div id="stage">
+        <div class="masthead">
+          <div class="masthead-left">
+            <div class="brand-stamp" id="elBrand">AI 快讯</div>
+            <div class="edition-meta" id="elEdition">Vol.1124 · 2026.11.24</div>
+          </div>
+          <div class="masthead-right">
+            <div class="chapter-counter" id="elChapter">COVER</div>
+            <div class="top-progress-track">
+              <div class="top-progress-fill" id="elTopProgress"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="scene-layer" id="sceneLayer"></div>
+
+        <div class="subtitle-zone">
+          <div class="subtitle-pill" id="elSubtitlePill">
+            <span class="caption-ticker" id="elCaptionTicker">01/01</span>
+            <span class="subtitle-text" id="elSubtitle"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controlbar">
+    <button class="btn primary" id="btnPlayPause" style="min-width:86px;">▶ 播放</button>
+    <button class="btn" id="btnPrev">上一幕</button>
+    <button class="btn" id="btnNext">下一幕</button>
+    <input type="range" class="scrubber" id="scrubber" min="0" max="100" step="0.05" value="0" />
+    <span class="intro-pill" id="elIntroPill"></span>
+    <div class="timecode" id="elTimecode">00:00.0 / 00:00.0</div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalJson">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span>分镜剧本 JSON 编辑器</span>
+      <button class="btn" id="btnCloseJson">关闭</button>
+    </div>
+    <div class="modal-body">
+      <textarea class="modal-textarea" id="jsonTextarea"></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="btnDownloadJson">下载 JSON</button>
+      <button class="btn primary" id="btnApplyJson">应用到舞台</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PRESETS = {
+    v1124: {"meta": {"brand": "AI 快讯", "edition": "Vol.1124", "date": "2026.11.24", "theme": "red", "coverKicker": "AI DAILY EDITORIAL BRIEFING", "coverTitle": "黄仁勋复职 × Claude Ship", "coverSubtitle": "本期 4 条:黄仁勋复职 · Claude Ship · 两州诉 SpaceX · MIT 21 语言神经编码", "coverNarration": "今天的 AI 快讯有四条主线:辞职不到两周,黄仁勋复职英伟达 CEO;Anthropic 发布 Claude Ship,智能体接管 PR 全流程;两州总检察长起诉 SpaceX,指控 Grok 生成违法内容;MIT 研究21 种语言共享同一神经编码。细节如何,接下来请看详细报道。", "coverDuration": 12.5, "outroTitle": "今日 4 条速览回顾", "outroSubtitle": "MyHOT 素材池 · 逐条原文核验 · 报刊杂志风网页逐帧引擎", "outroNarration": "今天的 AI 快讯就到这里,我们明天见。", "outroDuration": 4.0}, "items": [{"id": "01", "category": "行业风向", "categoryColor": "accent", "headline": "辞职不到两周,黄仁勋复职 CEO", "highlightWord": "复职", "summary": "Nvidia 董事会 11-23 宣布黄仁勋复职 CEO 兼总裁,临时 CEO 克雷斯结束代理;Musk、Altman 等高管欢迎,股价反弹;SEC 调查与国会听证仍然悬置。", "subScenes": [{"tag": "KEY FACT", "keyFigure": "<2 周", "keyFigureUnit": "辞职到复职", "pointLabel": "POINT 1 / 2", "pointText": "董事会 11-23 宣布黄仁勋复职 CEO 兼总裁;临时 CEO 克雷斯结束代理;报道称决定与政府高层意见有关。", "narration": "第一条,剧情彻底反转。辞职不到两周,黄仁勋复职英伟达 CEO 兼总裁。董事会 11-23 宣布这个决定,临时 CEO 克雷斯结束代理,据报道,董事会收到了美国政府高层的意见。消息一出,Musk、Altman、Tim Sweeney 等一排科技高管在 X 上表态欢迎,英伟达股价周一开始反弹。", "visual": {"type": "metric-hero", "source": "来源:The Verge · TechCrunch(2026.11.23-24)", "badge": "REINSTATEMENT", "value": 2, "prefix": "<", "suffix": " 周", "title": "辞职到复职不到两周", "subtitle": "克雷斯临时代理结束 · 高管集体欢迎"}}, {"tag": "OPEN QUESTIONS", "keyFigure": "SEC+国会", "keyFigureUnit": "调查与听证仍然悬置", "pointLabel": "POINT 2 / 2", "pointText": "SEC 调查与参议院银行委员会听证(12-03)、三个众议院委员会问询仍未了结;The Verge 评论称此事件反映「精英免于追责」。", "narration": "但事情没有翻篇:SEC 的调查还在进行,12 月 3 号他要出席参议院银行委员会听证,还有三个众议院委员会的问询。The Verge 的评论文章说得直接,这场从丑闻到复职的快速反转,反映的是精英阶层免于追责的现象。回归只是开始,真正的考验是接下来的听证席。", "visual": {"type": "quote-card", "source": "来源:The Verge(2026.11.24)", "badge": "ELITE IMPUNITY?", "quote": "这场从丑闻到复职的快速反转,反映的是精英阶层免于追责的现象。", "attribution": "The Verge 专栏 · 2026.11.24"}}]}, {"id": "02", "category": "产品动态", "categoryColor": "accent", "headline": "Anthropic 发布 Claude Ship", "highlightWord": "PR 全生命周期", "summary": "Anthropic 发布 Claude Ship:Code Review 正式可用,PR Steward 与 Claude Approvals 进入 beta,智能体从审查工具升级为 PR 全生命周期自动化。", "subScenes": [{"tag": "KEY FACT", "keyFigure": "3 组件", "keyFigureUnit": "Review / Steward / Approvals", "pointLabel": "POINT 1 / 2", "pointText": "Code Review 正式可用;PR Steward(beta)可回应反馈、修 CI、推提交;Claude Approvals(beta)按团队策略自动批准。", "narration": "第二条,Anthropic 发布了 Claude Ship,把 Claude 从代码审查工具升级成了 PR 全生命周期的自动化智能体。三个组件:Code Review 正式可用;PR Steward 进入 beta,能回应评审反馈、修复失败的检查、直接推送修改;Claude Approvals 也是 beta,按团队定义的策略自动批准合并请求。", "visual": {"type": "repo-card", "source": "来源:Anthropic · Reuters(2026.11.23)", "badge": "CLAUDE SHIP", "title": "Claude Ship 三组件", "subtitle": "审查 → 修复 → 批准 全流程", "rows": ["Code Review:正式可用", "PR Steward(beta):回应反馈/修 CI/推提交", "Claude Approvals(beta):按策略自动批准"]}}, {"tag": "SIGNIFICANCE", "keyFigure": "全流程", "keyFigureUnit": "从审查工具到自动化同事", "pointLabel": "POINT 2 / 2", "pointText": "行业正在从「AI 辅助审查」走向「AI 主导合并」;人类角色从执行者转向规则制定者。", "narration": "这个方向值得注意:上个月各家还在卷谁能审查代码,这个月已经开始卷谁能替你合并代码。人类工程师的角色,正在从执行者变成规则制定者——你定策略,AI 干活。合并按钮交给智能体,是信任问题,也是效率问题,Anthropic 想两头都要。", "visual": {"type": "quote-card", "source": "来源:Anthropic · Reuters(2026.11.23)", "badge": "AGENT WORKFLOW", "quote": "你定策略,AI 干活:人类工程师正从执行者转向规则制定者。", "attribution": "Claude Ship 发布 · PR 全生命周期自动化"}}]}, {"id": "03", "category": "安全与隐私", "categoryColor": "accent", "headline": "两州起诉 SpaceX:纵容 Grok 违法内容", "highlightWord": "母公司追责", "summary": "弗吉尼亚与俄勒冈总检察长起诉 SpaceX,指控其作为母公司纵容 Grok 生成未成年人性虐待内容与未经同意的亲密图像;X 回应称每条输出都经过筛查。", "subScenes": [{"tag": "KEY FACT", "keyFigure": "2 州", "keyFigureUnit": "弗吉尼亚 + 俄勒冈", "pointLabel": "POINT 1 / 2", "pointText": "两州总检察长起诉 SpaceX:指控母公司纵容 Grok 生成未成年人性虐待内容与未经同意的亲密图像,并在 X 上传播变现。", "narration": "第三条,SpaceX 被推上被告席,而且是以母公司的身份。弗吉尼亚和俄勒冈两州总检察长起诉 SpaceX,指控它纵容旗下 X、xAI 和 Grok 生成并传播未成年人性虐待内容,以及未经同意的亲密图像,还在平台上传播变现。值得注意的是,被告写的是 SpaceX 本身——AI 产品的违法行为,第一次穿透到最上层的控股公司。", "visual": {"type": "quote-card", "source": "来源:Virginia OAG · Wired · Ars Technica(2026.11.24)", "badge": "PARENT COMPANY SUIT", "quote": "被告写的是 SpaceX 本身:AI 违法第一次穿透到最上层控股公司。", "attribution": "弗吉尼亚 + 俄勒冈总检察长联合起诉"}}]}, {"id": "04", "category": "论文速递", "categoryColor": "accent", "headline": "MIT:21 种语言共享同一神经编码", "highlightWord": "共享神经编码", "summary": "MIT 团队登 Nature Neuroscience:多语言模型可预测 21 种语言使用者的脑响应,人类大脑以共享神经编码处理不同语言。", "subScenes": [{"tag": "KEY FACT", "keyFigure": "21 种语言", "keyFigureUnit": "共享同一神经编码", "pointLabel": "POINT 1 / 2", "pointText": "MIT 团队登 Nature Neuroscience:用多语言模型构建编码模型,预测 21 种语言使用者的脑响应;单语言模型可预测未见语言的脑活动。", "narration": "第四条,MIT 的一项研究登上了自然神经科学:用多语言模型给大脑建模,发现 21 种语言的使用者,共享同一套神经编码。法语训练的编码模型,能预测越南语使用者的大脑响应。也就是说,不同语言在大脑里的处理方式,底层是相通的。", "visual": {"type": "metric-hero", "source": "来源:MIT News · Nature Neuroscience(2026.11.23)", "badge": "NATURE NEUROSCIENCE", "value": 21, "prefix": "", "suffix": " 种语言", "title": "共享同一神经编码", "subtitle": "单语言模型可预测未见语言的脑响应"}}, {"tag": "APPLICATION", "keyFigure": "诊断+保护", "keyFigureUnit": "两个应用方向", "pointLabel": "POINT 2 / 2", "pointText": "可拓展脑疾病诊断工具的语言覆盖,并助力濒危语言保护;多语言模型与大脑研究的互相验证,正在成为新范式。", "narration": "应用上有两个方向:一是把脑疾病诊断工具拓展到更多语言,二是帮助濒危语言的保护。更深一层的意义是,大模型开始反过来成为脑科学的研究工具——模型和大脑互相验证,这条路刚开了个头。今天的 AI 快讯就到这里,我们明天见。", "visual": {"type": "quote-card", "source": "来源:MIT News(2026.11.23)", "badge": "AI × NEUROSCIENCE", "quote": "大模型开始反过来成为脑科学的研究工具。", "attribution": "MIT News · Nature Neuroscience 2026.11.23"}}]}]},
+    ai: {"meta": {"brand": "AI 晨报", "edition": "Vol.1121", "date": "2026.11.21", "theme": "green", "coverKicker": "DAILY EDITORIAL BRIEFING", "coverTitle": "算力平权与端侧突围", "coverSubtitle": "本期精选 5 条硬核科技与开源动态 · 报刊杂志风网页逐帧引擎", "coverNarration": "欢迎收看本期【AI晨报】。今天共有五条重点动态，核心主题是【算力平权】与【端侧模型突围】，下面快速进入正文。", "coverDuration": 5.5, "outroTitle": "今日 5 条速览回顾", "outroSubtitle": "替换 JSON 剧本或拖拽本地截图即可自动化批量日更", "outroNarration": "以上就是本期【AI晨报】的全部五条内容。欢迎点赞收藏，我们明天同一时间再见。", "outroDuration": 6.0}, "items": [{"id": "01", "category": "开源模型", "categoryColor": "accent", "headline": "OpenWeight-72B 开源：消费级双卡可跑满血推理", "highlightWord": "双卡可跑满血推理", "summary": "采用全新分组混合量化架构，在代码与数学基准中追平闭源旗舰，并直接开放商用权重。", "subScenes": [{"tag": "KEY FIGURE", "keyFigure": "48 GB", "keyFigureUnit": "最低显存门槛", "pointLabel": "POINT 1 / 2", "pointText": "4-bit 动态激活量化将推理显存压低 58%，两张消费级显卡即可全速本地部署。", "narration": "第一条消息来自开源社区。新一代模型【OpenWeight-72B】正式开源权重，凭借动态激活量化技术，将满血推理显存压低至【48GB】。", "duration": 9.5, "visual": {"type": "metric-hero", "source": "来源：GitHub Release / 技术报告", "badge": "OPEN WEIGHTS · APACHE 2.0", "value": 48, "prefix": "", "suffix": " GB", "title": "满血推理最低显存需求", "subtitle": "相比上一代同参数模型降低 58%，吞吐速度提升 2.3 倍", "trend": [128, 114, 96, 80, 64, 48], "trendLabels": ["v1.0", "v1.5", "v2.0", "v2.5", "v3.0", "v3.5"]}}, {"tag": "BENCHMARK", "keyFigure": "91.4%", "keyFigureUnit": "LiveCodeBench 得分", "pointLabel": "POINT 2 / 2", "pointText": "在长上下文代码修复与竞赛数学测试中超越多款闭源主力模型。", "narration": "在权威代码评测集上，它拿下了【91.4%】的成绩，直接追平甚至小幅领先主流闭源旗舰，且采用完全可商用的【Apache 2.0】协议。", "duration": 9.5, "visual": {"type": "bar-chart", "source": "来源：LiveCodeBench 2026 公开榜单", "title": "主流模型代码生成准确率对比 (%)", "unit": "%", "bars": [{"label": "OpenWeight-72B (开源)", "value": 91.4, "highlight": true}, {"label": "Closed-Pro 3.5", "value": 90.8, "highlight": false}, {"label": "Frontier-Mini", "value": 87.2, "highlight": false}, {"label": "PrevGen-70B", "value": 79.5, "highlight": false}]}}]}, {"id": "02", "category": "安全与风控", "categoryColor": "red", "headline": "移动端 Hook 注入漏洞引发订阅风控升级", "highlightWord": "订阅风控升级", "summary": "多家云服务商开始结合设备完整性证明与服务端二次校验，封堵客户端篡改内购档位行为。", "subScenes": [{"tag": "SECURITY ALERT", "keyFigure": "72 小时", "keyFigureUnit": "风控批量标记周期", "pointLabel": "POINT 1 / 2", "pointText": "安全团队披露客户端动态注入可绕过前端展示逻辑，拉起隐藏促销订阅页。", "narration": "第二条关注安全风控。近期社区热议通过移动端动态注入拉起【低价促销订阅】的漏洞，平台已启动服务端【异常票据审计】。", "duration": 9.0, "visual": {"type": "quote-card", "source": "来源：安全公告与开发者社区通报", "author": "Platform Trust & Safety", "handle": "@security_advisory", "quote": "我们已识别通过客户端 Hook 篡改地区与促销参数的异常订单，系统正在分批回溯校验收据签名，并收紧端侧完整性验证策略。", "metrics": [{"label": "影响范围", "value": "多端内购接口"}, {"label": "处置状态", "value": "批量标记中"}, {"label": "建议措施", "value": "服务端强校验"}]}}, {"tag": "DEFENSE FLOW", "keyFigure": "3 层", "keyFigureUnit": "新鉴权防线", "pointLabel": "POINT 2 / 2", "pointText": "从端侧环境检测、一次性签名令牌到服务端资格核验，全链路阻断重放攻击。", "narration": "新防线分为三层：先做【设备完整性校验】，再由服务端签发一次性优惠凭证，最后在结算层强制核验账号历史资格。", "duration": 9.0, "visual": {"type": "timeline-flow", "source": "来源：支付安全最佳实践架构", "title": "订阅防篡改三层校验流程", "steps": [{"step": "01", "title": "端侧环境证明", "desc": "校验 Play Integrity / App Attest，识别注入框架与越狱环境"}, {"step": "02", "title": "动态签名载荷", "desc": "促销商品 ID 与价格仅由后端下发短期加密 Token，前端不可伪造"}, {"step": "03", "title": "服务端收据核销", "desc": "回调验签并交叉比对历史订阅记录，拦截异常低价拉起"}]}}]}, {"id": "03", "category": "开发工具", "categoryColor": "dark", "headline": "LocalForge 发布：纯浏览器零依赖 AI 工作流编排器", "highlightWord": "零依赖 AI 工作流", "summary": "单周 GitHub 星标破 1.8 万，支持一键把网页动画、TTS 配音与 FFmpeg 串成自动化视频管线。", "subScenes": [{"tag": "OPEN SOURCE", "keyFigure": "18.4k", "keyFigureUnit": "GitHub Stars", "pointLabel": "POINT 1 / 1", "pointText": "原生支持声明式 JSON 分镜脚本与无头浏览器 60fps 逐帧管道导出。", "narration": "第三条来看开发者工具。开源项目【LocalForge】一周内暴涨【1.8万星】，支持用网页模板加无头浏览器，全自动逐帧渲染高清资讯视频。", "duration": 9.5, "visual": {"type": "repo-card", "source": "来源：GitHub Trending 今日榜首", "repo": "localforge-dev / storyboard-engine", "description": "Deterministic HTML-to-MP4 editorial video renderer with Edge-TTS audio timeline sync and zero cloud lock-in.", "language": "TypeScript / Python", "stars": "18,420", "forks": "1,940", "license": "MIT", "tags": ["playwright", "ffmpeg", "editorial-video", "tts-sync"]}}]}, {"id": "04", "category": "芯片与硬件", "categoryColor": "accent", "headline": "三款端侧 AI 加速模组实测：能效比成决胜指标", "highlightWord": "能效比成决胜指标", "summary": "在 15W 功耗红线下，新一代 NPU 内存带宽翻倍，让轻薄本离线运行多模态助手成为常态。", "subScenes": [{"tag": "SPEC COMPARISON", "keyFigure": "2.1x", "keyFigureUnit": "每瓦特 Token 吞吐提升", "pointLabel": "POINT 1 / 1", "pointText": "统一内存带宽突破 256 GB/s，彻底缓解端侧大模型生成阶段的访存瓶颈。", "narration": "第四条是硬件实测。最新发布的端侧加速模组在【15瓦】功耗下实现了【2.1倍】的能效提升，离线生成速度突破每秒【68 Token】。", "duration": 9.5, "visual": {"type": "comparison-table", "source": "来源：极客硬件实验室实测汇总", "title": "2026 主流端侧 AI 模组核心参数横评", "columns": ["测试指标", "NeoCore M5", "EdgePulse X2", "上一代基准"], "rows": [["INT4 算力", "85 TOPS", "72 TOPS", "45 TOPS"], ["内存带宽", "256 GB/s", "192 GB/s", "128 GB/s"], ["7B 首字延迟", "0.18 s", "0.26 s", "0.52 s"], ["持续生成速度", "68 tok/s", "51 tok/s", "29 tok/s"], ["典型满载功耗", "15 W", "18 W", "22 W"]]}}]}, {"id": "05", "category": "行业报告", "categoryColor": "dark", "headline": "企业 Agent 落地调查：64% 团队已从对话转向自动化执行", "highlightWord": "64% 团队转向执行", "summary": "客服工单、财税对账与代码审查成为投资回报最快的三大场景，但权限审计仍是最大阻力。", "subScenes": [{"tag": "SURVEY DATA", "keyFigure": "64%", "keyFigureUnit": "已部署执行型 Agent", "pointLabel": "POINT 1 / 1", "pointText": "相比去年同期翻了一番，平均为研发与运营团队节省 28% 的重复工时。", "narration": "最后看一份行业调研。报告显示，已有【64%】的受访企业将大模型从单纯问答升级为【自动化执行 Agent】，其中代码审查与报表处理回报最快。", "duration": 9.5, "visual": {"type": "bar-chart", "source": "来源：2026 全球企业 AI 落地白皮书（样本 N=1,200）", "title": "企业执行型 Agent 高频落地场景占比 (%)", "unit": "%", "bars": [{"label": "代码审查与测试修复", "value": 68, "highlight": true}, {"label": "数据报表与财务对账", "value": 61, "highlight": true}, {"label": "智能客服与工单闭环", "value": 54, "highlight": false}, {"label": "市场情报与日报自动生成", "value": 47, "highlight": false}]}}]}]}
+  };
+
+  const URL_PARAMS = new URLSearchParams(window.location.search);
+  const IS_RENDER_MODE = URL_PARAMS.get('render') === '1';
+  if (IS_RENDER_MODE) document.body.classList.add('render-mode');
+
+  const customPreset = window.__STUDIO_PRESET_OVERRIDE__;
+  if (customPreset && customPreset.manifest) {
+    PRESETS.custom = customPreset.manifest;
+    const dsSel = document.getElementById('datasetSelect');
+    const opt = document.createElement('option');
+    opt.value = 'custom';
+    opt.textContent = customPreset.label || '当前预览剧本';
+    dsSel.insertBefore(opt, dsSel.firstChild);
+    dsSel.value = 'custom';
+  }
+
+  let rulerEnabled = !IS_RENDER_MODE && (URL_PARAMS.get('ruler') === '1' || Boolean(customPreset));
+  const btnRuler = document.getElementById('btnRuler');
+  function syncRulerUI() {
+    document.body.classList.toggle('ruler-on', rulerEnabled && !IS_RENDER_MODE);
+    if (btnRuler) {
+      btnRuler.classList.toggle('active', rulerEnabled);
+      btnRuler.textContent = `安全区标尺：${rulerEnabled ? '开' : '关'}`;
+    }
+  }
+  syncRulerUI();
+  if (btnRuler) {
+    btnRuler.addEventListener('click', () => {
+      rulerEnabled = !rulerEnabled;
+      syncRulerUI();
+    });
+  }
+
+  let manifest = structuredClone(PRESETS.custom || PRESETS.v1124);
+  let timeline = [];
+  let totalDuration = 0;
+  let currentTime = 0;
+  let isPlaying = false;
+  let lastFrameTs = null;
+  let activeSegKey = null;
+  let lastSpokenCaptionKey = null;
+  let ttsEnabled = false;
+
+  const stageViewport = document.getElementById('stageViewport');
+  const stageScaler = document.getElementById('stageScaler');
+  const sceneLayer = document.getElementById('sceneLayer');
+  const elBrand = document.getElementById('elBrand');
+  const elEdition = document.getElementById('elEdition');
+  const elChapter = document.getElementById('elChapter');
+  const elTopProgress = document.getElementById('elTopProgress');
+  const elSubtitlePill = document.getElementById('elSubtitlePill');
+  const elCaptionTicker = document.getElementById('elCaptionTicker');
+  const elSubtitle = document.getElementById('elSubtitle');
+  const scrubber = document.getElementById('scrubber');
+  const elTimecode = document.getElementById('elTimecode');
+  const btnPlayPause = document.getElementById('btnPlayPause');
+
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeOutQuart = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 4);
+  const easeInOutCubic = (t) => {
+    const x = clamp(t, 0, 1);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  };
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function stripBrackets(text) {
+    return String(text || '').replace(/[【】]/g, '');
+  }
+
+  function formatSubtitle(text) {
+    return escapeHtml(text || '').replace(/【([^】]+)】/g, '<span class="kw">$1</span>');
+  }
+
+  function formatTime(sec) {
+    const s = Math.max(0, sec);
+    const m = Math.floor(s / 60);
+    const r = (s % 60).toFixed(1).padStart(4, '0');
+    return `${String(m).padStart(2, '0')}:${r}`;
+  }
+
+  // Smart headline highlight (exact match first, then longest token fallback)
+  function formatHeadlineWithHighlight(headline, highlightWord) {
+    const rawH = String(headline || '');
+    const safeHead = escapeHtml(rawH);
+    let target = String(highlightWord || '');
+    if (!target || !rawH.includes(target)) {
+      const toks = (target.match(/[A-Za-z0-9._%+<>-]+|[\u4e00-\u9fff]{2,}/g) || []).sort((a, b) => b.length - a.length);
+      target = toks.find(tk => rawH.includes(tk)) || '';
+      if (!target) {
+        const colonIdx = rawH.search(/[:：]/);
+        if (colonIdx > 0 && rawH.length - colonIdx - 1 >= 2 && rawH.length - colonIdx - 1 <= 14) {
+          target = rawH.slice(colonIdx + 1).trim();
+        }
+      }
+    }
+    if (!target) return safeHead;
+    const safeTarget = escapeHtml(target);
+    return safeHead.replace(safeTarget, `<span class="hl-mark" data-hl="1">${safeTarget}</span>`);
+  }
+
+  // Fallback sentence splitter for browser preview when manifest lacks pre-computed captions[]
+  function autoBuildCaptions(narration, duration) {
+    const raw = String(narration || '').trim();
+    if (!raw) return [{ start: 0, end: duration, text: '', beat: 0 }];
+    const rough = raw.split(/(?<=[。！？；;])\s*/).filter(Boolean);
+    const pieces = [];
+    for (const seg of rough) {
+      if (stripBrackets(seg).length <= 26) {
+        pieces.push(seg.trim());
+      } else {
+        const subs = seg.split(/(?<=[，,：:])/).filter(Boolean);
+        let acc = '';
+        for (const s of subs) {
+          if (acc && stripBrackets(acc + s).length > 26) {
+            pieces.push(acc.trim());
+            acc = s;
+          } else {
+            acc += s;
+          }
+        }
+        if (acc.trim()) pieces.push(acc.trim());
+      }
+    }
+    const totalChars = pieces.reduce((a, p) => a + Math.max(4, stripBrackets(p).length), 0) || 1;
+    let cur = 0;
+    return pieces.map((txt, idx) => {
+      const share = (Math.max(4, stripBrackets(txt).length) / totalChars) * duration;
+      const start = cur;
+      const end = idx === pieces.length - 1 ? duration : cur + share;
+      cur = end;
+      return { start, end, text: txt, beat: idx };
+    });
+  }
+
+  function rebuildTimeline() {
+    const segs = [];
+    let cursor = 0;
+
+    const coverDur = Number(manifest.meta?.coverDuration) || 10.0;
+    const coverNarr = manifest.meta?.coverNarration || '';
+    const coverCaps = Array.isArray(manifest.meta?.coverCaptions) && manifest.meta.coverCaptions.length
+      ? manifest.meta.coverCaptions
+      : autoBuildCaptions(coverNarr, coverDur);
+    segs.push({
+      key: 'cover', kind: 'cover', startTime: cursor, endTime: cursor + coverDur,
+      duration: coverDur, narration: coverNarr, captions: coverCaps
+    });
+    cursor += coverDur;
+
+    (manifest.items || []).forEach((item, itemIdx) => {
+      const subs = (item.subScenes && item.subScenes.length) ? item.subScenes : [{
+        tag: 'BRIEF', keyFigure: item.id || String(itemIdx + 1), keyFigureUnit: item.category || '',
+        pointLabel: 'POINT 1 / 1', pointText: item.summary || '', narration: item.summary || item.headline || '',
+        duration: 12.0, visual: { type: 'quote-card', quote: item.summary || item.headline, attribution: manifest.meta?.brand || 'AI 快讯' }
+      }];
+      const itemStart = cursor;
+      subs.forEach((sub, subIdx) => {
+        const narr = sub.narration || sub.pointText || '';
+        const estDur = Math.max(7.5, Math.min(30, stripBrackets(narr).length / 4.8));
+        const dur = Number(sub.duration) || estDur;
+        const caps = Array.isArray(sub.captions) && sub.captions.length
+          ? sub.captions
+          : autoBuildCaptions(narr, dur);
+        segs.push({
+          key: `item-${itemIdx}-sub-${subIdx}`, kind: 'news',
+          itemIdx, subIdx, subCount: subs.length, item, sub, itemStart,
+          startTime: cursor, endTime: cursor + dur, duration: dur,
+          narration: narr, captions: caps
+        });
+        cursor += dur;
+      });
+    });
+
+    const outroDur = Number(manifest.meta?.outroDuration) || 4.5;
+    const outroNarr = manifest.meta?.outroNarration || '';
+    const outroCaps = Array.isArray(manifest.meta?.outroCaptions) && manifest.meta.outroCaptions.length
+      ? manifest.meta.outroCaptions
+      : autoBuildCaptions(outroNarr, outroDur);
+    segs.push({
+      key: 'outro', kind: 'outro', startTime: cursor, endTime: cursor + outroDur,
+      duration: outroDur, narration: outroNarr, captions: outroCaps
+    });
+    cursor += outroDur;
+
+    timeline = segs;
+    totalDuration = cursor;
+    scrubber.max = totalDuration.toFixed(2);
+    activeSegKey = null;
+
+    const theme = manifest.meta?.theme || 'red';
+    document.body.setAttribute('data-theme', theme);
+    document.querySelectorAll('.theme-dot').forEach(d => d.classList.toggle('active', d.dataset.themePick === theme));
+    elBrand.textContent = manifest.meta?.brand || 'AI 快讯';
+    elEdition.textContent = `${manifest.meta?.edition || 'Vol.01'} · ${manifest.meta?.date || ''}`;
+    const introPill = document.getElementById('elIntroPill');
+    const introDur = Number(manifest._pipeline?.introDuration || 0);
+    if (introPill) {
+      if (introDur > 0) {
+        introPill.textContent = `片头 +${introDur.toFixed(1)}s`;
+        introPill.classList.add('show');
+      } else {
+        introPill.classList.remove('show');
+      }
+    }
+  }
+
+  function findSegmentAt(t) {
+    const ct = clamp(t, 0, Math.max(0, totalDuration - 0.0001));
+    for (let i = 0; i < timeline.length; i++) {
+      if (ct >= timeline[i].startTime && ct < timeline[i].endTime) return timeline[i];
+    }
+    return timeline[timeline.length - 1];
+  }
+
+  function findActiveCaption(seg, localT) {
+    const caps = seg.captions || [];
+    if (!caps.length) return { idx: 0, total: 1, cap: { start: 0, end: seg.duration, text: seg.narration, beat: 0 }, local: localT };
+    if (localT < caps[0].start) {
+      return { idx: 0, total: caps.length, cap: caps[0], local: Math.max(0, localT) };
+    }
+    let activeIdx = 0;
+    for (let i = 0; i < caps.length; i++) {
+      if (localT >= caps[i].start) activeIdx = i;
+      else break;
+    }
+    const activeCap = caps[activeIdx];
+    return { idx: activeIdx, total: caps.length, cap: activeCap, local: Math.max(0, localT - activeCap.start) };
+  }
+
+  // Build HTML for right visual card (Full v2 compatibility!)
+  function buildVisualHTML(visual) {
+    const v = visual || {};
+    const sourceTag = v.source ? `<div class="source-pill">${escapeHtml(v.source)}</div>` : '';
+
+    // 1. Real Evidence Screenshot (Out-of-Bounds-Proof Virtual Camera + Spotlight Mask + Viewfinder)
+    if ((v.type === 'evidence-image' || v.type === 'image') && v.src) {
+      const maskId = `spot-mask-${Math.random().toString(36).slice(2, 8)}`;
+      const hlBoxes = (v.highlights || []).map((h, i) => {
+        const trig = h.triggerTime !== undefined ? Number(h.triggerTime) : '';
+        const placeCls = Number(h.y) < 9 ? 'below' : 'above';
+        const lbl = h.label ? `<div class="anchor-callout-tag ${placeCls}" data-callout-idx="${i}">${escapeHtml(h.label)}</div>` : '';
+        return `<div class="highlight-box" data-hbox-idx="${i}" data-block-id="${escapeHtml(h.blockId || '')}" data-beat-idx="${h.beatIndex ?? i}" data-trigger-time="${trig}" data-x="${h.x}" data-y="${h.y}" data-w="${h.w}" data-h="${h.h}" style="left:${h.x}%;top:${h.y}%;width:${h.w}%;height:${h.h}%;transform:scaleX(0);opacity:0;">${lbl}</div>`;
+      }).join('');
+      const chromeBar = `
+        <div class="evidence-chrome">
+          <div class="chrome-dots"><span class="chrome-dot"></span><span class="chrome-dot"></span><span class="chrome-dot"></span></div>
+          <div class="chrome-url">${escapeHtml(v.domain || v.pageTitle || 'SOURCE CAPTURE')}</div>
+          <div class="chrome-live">● ORIGINAL SOURCE</div>
+        </div>`;
+      return `
+        <div class="visual-canvas media-full">
+          ${chromeBar}
+          <div class="media-stage" data-media-stage="1">
+            <div class="safe-ruler-overlay" data-safe-ruler="1">
+              <div class="safe-ruler-badge" data-ruler-badge="1">总览镜头 · 安全区内 ✓</div>
+            </div>
+            <div class="media-pan-layer" data-pan-layer="1">
+              <img class="media-asset" data-evidence-img="1" data-nat-w="${Number(v.natW) || 0}" data-nat-h="${Number(v.natH) || 0}" src="${escapeHtml(v.src)}" alt="source screenshot" />
+              <svg class="spotlight-svg" data-spotlight-svg="1" viewBox="0 0 100 100" preserveAspectRatio="none" style="opacity:0;">
+                <defs>
+                  <mask id="${maskId}">
+                    <rect x="0" y="0" width="100" height="100" fill="white"></rect>
+                    <rect data-spot-cutout="1" x="0" y="0" width="0" height="0" rx="0.6" ry="0.6" fill="black"></rect>
+                  </mask>
+                </defs>
+                <rect x="0" y="0" width="100" height="100" fill="rgba(10, 12, 16, 0.48)" mask="url(#${maskId})"></rect>
+              </svg>
+              ${hlBoxes}
+            </div>
+          </div>
+          ${sourceTag}
+        </div>`;
+    }
+
+    // 2. Editorial Clip (Paywall fallback with real og:image)
+    if (v.type === 'editorial-clip' && v.src) {
+      return `
+        <div class="visual-canvas media-full">
+          <div class="clip-layout">
+            <div class="clip-hero-wrap">
+              <img class="clip-hero-img" data-kenburns="1" src="${escapeHtml(v.src)}" alt="press hero" />
+              <div class="clip-site-tag">${escapeHtml(v.site || 'PRESS CLIP')}</div>
+            </div>
+            <div class="clip-body">
+              <div class="clip-title">${escapeHtml(v.title || '')}</div>
+              <div class="clip-excerpt" data-live-callout-text="1">${escapeHtml(v.excerpt || '')}</div>
+            </div>
+          </div>
+          ${sourceTag}
+        </div>`;
+    }
+
+    // 3. Real Source Video Clip
+    if (v.type === 'video' && v.src) {
+      return `
+        <div class="visual-canvas media-full">
+          <div class="evidence-chrome">
+            <div class="chrome-dots"><span class="chrome-dot"></span><span class="chrome-dot"></span><span class="chrome-dot"></span></div>
+            <div class="chrome-url">${escapeHtml(v.domain || v.badge || 'SOURCE VIDEO')}</div>
+            <div class="chrome-live">▶ LIVE CLIP</div>
+          </div>
+          <div class="media-stage">
+            <video class="media-asset video-fit" data-sync-video="1" src="${escapeHtml(v.src)}" muted playsinline preload="auto"></video>
+          </div>
+          ${sourceTag}
+        </div>`;
+    }
+
+    // 4. Metric Hero (FIXED: No fake trend chart when v.trend is omitted!)
+    if (v.type === 'metric-hero') {
+      const hasTrend = Array.isArray(v.trend) && v.trend.length >= 2;
+      let bottomBlock = '';
+      if (hasTrend) {
+        const trend = v.trend;
+        const labels = Array.isArray(v.trendLabels) && v.trendLabels.length === trend.length
+          ? v.trendLabels : trend.map((_, idx) => `T${idx + 1}`);
+        const maxVal = Math.max(...trend) * 1.12 || 1;
+        const minVal = Math.min(...trend) * 0.7;
+        const W = 960, H = 175, padX = 48, padY = 24;
+        const pts = trend.map((val, i) => {
+          const x = padX + (i / Math.max(1, trend.length - 1)) * (W - padX * 2);
+          const y = H - padY - ((val - minVal) / Math.max(0.001, maxVal - minVal)) * (H - padY * 2);
+          return { x, y, val, label: labels[i] };
+        });
+        const polyPoints = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        const areaPoints = `${pts[0].x.toFixed(1)},${H - padY} ${polyPoints} ${pts[pts.length - 1].x.toFixed(1)},${H - padY}`;
+        const dotsSvg = pts.map(p => `
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6" fill="var(--accent)" stroke="#fff" stroke-width="2.5"></circle>
+          <text x="${p.x.toFixed(1)}" y="${(p.y - 12).toFixed(1)}" text-anchor="middle" font-size="14" font-family="var(--mono)" font-weight="700" fill="#16181A">${p.val}</text>
+          <text x="${p.x.toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="13" font-family="var(--mono)" fill="#7A8087">${escapeHtml(p.label)}</text>
+        `).join('');
+        bottomBlock = `
+          <div class="v-trend-box">
+            <svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="none">
+              <polygon points="${areaPoints}" fill="var(--accent-soft)"></polygon>
+              <polyline points="${polyPoints}" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></polyline>
+              ${dotsSvg}
+            </svg>
+          </div>`;
+      } else {
+        bottomBlock = `
+          <div class="v-live-callout">
+            <div class="v-callout-kicker">
+              <span>LIVE BRIEFING FOCUS</span>
+              <span data-live-beat-tag="1">BEAT 01</span>
+            </div>
+            <div class="v-callout-text" data-live-callout-text="1"></div>
+          </div>`;
+      }
+
+      const metricDisplayHtml = v.staticValue
+        ? `<div class="v-metric-val">${escapeHtml(v.prefix || '')}${escapeHtml(v.staticValue)}${escapeHtml(v.suffix || '')}</div>`
+        : `<div class="v-metric-val" data-countup="${Number(v.value) || 0}" data-prefix="${escapeHtml(v.prefix || '')}" data-suffix="${escapeHtml(v.suffix || '')}">${escapeHtml(v.prefix || '')}0${escapeHtml(v.suffix || '')}</div>`;
+
+      return `
+        <div class="visual-canvas">
+          <div class="v-badge">${escapeHtml(v.badge || 'KEY METRIC')}</div>
+          ${metricDisplayHtml}
+          <div class="v-metric-title">${escapeHtml(v.title || '')}</div>
+          <div class="v-metric-sub">${escapeHtml(v.subtitle || '')}</div>
+          ${bottomBlock}
+          ${sourceTag}
+        </div>`;
+    }
+
+    // 5. Bar Chart (Supports badge, subtitle, auto-unit, beat spotlight)
+    if (v.type === 'bar-chart') {
+      const bars = v.bars || [];
+      const maxV = Math.max(...bars.map(b => Number(b.value) || 0), 1);
+      const unit = v.unit !== undefined ? v.unit : ((String(v.title || '').includes('率') || String(v.title || '').includes('%')) ? '%' : '');
+      const hasAnyHL = bars.some(b => b.highlight);
+      const rows = bars.map((b, i) => {
+        const pct = Math.max(2, ((Number(b.value) || 0) / maxV) * 100);
+        const isHL = hasAnyHL ? Boolean(b.highlight) : (i === bars.length - 1);
+        return `
+          <div class="bar-row" data-beat-item="${i}">
+            <div class="bar-meta">
+              <span>${escapeHtml(b.label)}</span>
+              <span style="font-family:var(--mono);color:${isHL ? 'var(--accent)' : 'var(--ink)'};" data-countup="${Number(b.value) || 0}" data-suffix="${escapeHtml(unit)}">0</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill ${isHL ? 'highlight' : ''}" data-bar-target="${pct.toFixed(1)}" data-bar-idx="${i}" style="width:0%;"></div>
+            </div>
+          </div>`;
+      }).join('');
+      return `
+        <div class="visual-canvas">
+          ${v.badge ? `<div class="v-badge">${escapeHtml(v.badge)}</div>` : ''}
+          <div class="v-card-title">${escapeHtml(v.title || '数据对比')}</div>
+          <div class="v-card-sub">${escapeHtml(v.subtitle || '核心评测数据横评')}</div>
+          <div class="bar-list">${rows}</div>
+          ${sourceTag}
+        </div>`;
+    }
+
+    // 6. Repo Card (FIXED: Supports BOTH user's title/subtitle/rows[] AND GitHub repo/stars)
+    if (v.type === 'repo-card') {
+      if (Array.isArray(v.rows) && v.rows.length > 0) {
+        const rowHtml = v.rows.map((r, i) => `
+          <div class="repo-row-item" data-beat-item="${i}" data-stagger-idx="${i}">
+            <div class="repo-row-idx">${String(i + 1).padStart(2, '0')}</div>
+            <div>${escapeHtml(r)}</div>
+          </div>`).join('');
+        return `
+          <div class="visual-canvas">
+            <div class="repo-box">
+              ${v.badge ? `<div class="repo-badge-dark">${escapeHtml(v.badge)}</div>` : ''}
+              <div class="repo-title-zh">${escapeHtml(v.title || v.repo || '核心架构拆解')}</div>
+              <div class="repo-desc">${escapeHtml(v.subtitle || v.description || '')}</div>
+              <div class="repo-rows">${rowHtml}</div>
+            </div>
+            ${sourceTag}
+          </div>`;
+      }
+      const tags = (v.tags || []).map(t => `<span class="repo-tag">#${escapeHtml(t)}</span>`).join('');
+      return `
+        <div class="visual-canvas">
+          <div class="repo-box">
+            <div class="repo-path">${escapeHtml(v.repo || v.title || 'open-source / repo')}</div>
+            <div class="repo-desc">${escapeHtml(v.description || v.subtitle || '')}</div>
+            <div class="repo-tags">${tags}</div>
+            <div class="repo-stats">
+              <div><div class="rs-label">STARS</div><div class="rs-val">★ ${escapeHtml(v.stars || '—')}</div></div>
+              <div><div class="rs-label">FORKS</div><div class="rs-val">${escapeHtml(v.forks || '—')}</div></div>
+              <div><div class="rs-label">LANGUAGE</div><div class="rs-val">${escapeHtml(v.language || '—')}</div></div>
+              <div><div class="rs-label">LICENSE</div><div class="rs-val">${escapeHtml(v.license || 'MIT')}</div></div>
+            </div>
+          </div>
+          ${sourceTag}
+        </div>`;
+    }
+
+    // 7. Comparison Table
+    if (v.type === 'comparison-table') {
+      const cols = v.columns || [];
+      const rows = v.rows || [];
+      const ths = cols.map((c, i) => `<th class="${i === 1 ? 'col-win' : ''}">${escapeHtml(c)}</th>`).join('');
+      const trs = rows.map((r, ri) => `
+        <tr data-beat-item="${ri}" data-stagger-idx="${ri}">
+          ${r.map((cell, ci) => `<td class="${ci === 1 ? 'col-win' : ''}">${escapeHtml(cell)}</td>`).join('')}
+        </tr>`).join('');
+      return `
+        <div class="visual-canvas">
+          ${v.badge ? `<div class="v-badge">${escapeHtml(v.badge)}</div>` : ''}
+          <div class="v-card-title">${escapeHtml(v.title || '规格对比')}</div>
+          <div class="v-card-sub">${escapeHtml(v.subtitle || '关键维度横向评测')}</div>
+          <table class="spec-table">
+            <thead><tr>${ths}</tr></thead>
+            <tbody>${trs}</tbody>
+          </table>
+          ${sourceTag}
+        </div>`;
+    }
+
+    // 8. Timeline Flow
+    if (v.type === 'timeline-flow') {
+      const steps = (v.steps || []).map((s, i) => `
+        <div class="flow-item" data-beat-item="${i}" data-stagger-idx="${i}">
+          <div class="flow-step">${escapeHtml(s.step || String(i + 1).padStart(2, '0'))}</div>
+          <div>
+            <div class="flow-title">${escapeHtml(s.title)}</div>
+            <div class="flow-desc">${escapeHtml(s.desc)}</div>
+          </div>
+        </div>`).join('');
+      return `
+        <div class="visual-canvas">
+          ${v.badge ? `<div class="v-badge">${escapeHtml(v.badge)}</div>` : ''}
+          <div class="v-card-title">${escapeHtml(v.title || '流程拆解')}</div>
+          <div class="v-card-sub">${escapeHtml(v.subtitle || '关键节点推演')}</div>
+          <div class="flow-list">${steps}</div>
+          ${sourceTag}
+        </div>`;
+    }
+
+    // 9. Quote Card (v3: Clean brand initials + no empty takeaway box)
+    const authorText = v.author || (v.attribution ? v.attribution.split('·')[0].trim() : 'Editorial Desk');
+    const handleText = v.handle || (v.attribution && v.attribution.includes('·') ? v.attribution.split('·').slice(1).join('·').trim() : (v.badge || 'PRESS QUOTE'));
+    const engWords = authorText.match(/[A-Za-z][A-Za-z0-9]*/g);
+    let initials = 'AI';
+    if (engWords && engWords.length >= 2) {
+      initials = (engWords[0][0] + engWords[1][0]).toUpperCase();
+    } else if (engWords && engWords.length === 1) {
+      const caps = engWords[0].match(/[A-Z]/g);
+      initials = (caps && caps.length >= 2) ? (caps[0] + caps[1]) : engWords[0].slice(0, 2).toUpperCase();
+    } else {
+      initials = authorText.replace(/[^\u4e00-\u9fff]/g, '').slice(0, 2) || 'AI';
+    }
+    const quoteClauses = String(v.quote || '').split(/(?<=[，,。；;：:])/).filter(Boolean);
+    const quoteHtml = quoteClauses.length > 1
+      ? quoteClauses.map((cl, ci) => `<span class="quote-clause" data-beat-item="${ci}">${escapeHtml(cl)}</span>`).join('')
+      : escapeHtml(v.quote || '');
+
+    const metrics = (v.metrics || []).map(m => `
+      <div><div class="qm-label">${escapeHtml(m.label)}</div><div class="qm-val">${escapeHtml(m.value)}</div></div>`).join('');
+    const takeawayText = String(v.takeaway || '').trim();
+
+    return `
+      <div class="visual-canvas">
+        ${v.badge ? `<div class="v-badge">${escapeHtml(v.badge)}</div>` : ''}
+        <div class="quote-box">
+          <div class="quote-author-row">
+            <div class="quote-avatar">${escapeHtml(initials)}</div>
+            <div>
+              <div class="quote-author">${escapeHtml(authorText)}</div>
+              <div class="quote-handle">${escapeHtml(handleText)}</div>
+            </div>
+          </div>
+          <div class="quote-body">“${quoteHtml}”</div>
+          ${metrics ? `<div class="quote-metrics">${metrics}</div>` : (takeawayText ? `
+            <div class="v-live-callout" style="margin-top:0;padding:18px 22px;">
+              <div class="v-callout-kicker"><span>KEY TAKEAWAY</span></div>
+              <div class="v-callout-text" style="font-size:24px;">${escapeHtml(takeawayText)}</div>
+            </div>` : '')}
+        </div>
+        ${sourceTag}
+      </div>`;
+  }
+
+  function mountSegmentDOM(seg) {
+    if (seg.kind === 'cover') {
+      elChapter.innerHTML = `COVER <span>/ ${String(manifest.items.length).padStart(2, '0')} ITEMS</span>`;
+      const previewItems = (manifest.items || []).slice(0, 5).map((it, idx) => `
+        <div class="cover-index-item" data-cover-item="${idx}">
+          <div class="cover-index-num">${escapeHtml(it.id)} · ${escapeHtml(it.category)}</div>
+          <div class="cover-index-head">${escapeHtml(it.headline)}</div>
+        </div>`).join('');
+      sceneLayer.innerHTML = `
+        <div class="cover-layout" data-anim-root="1">
+          <div class="cover-kicker">${escapeHtml(manifest.meta?.coverKicker || 'DAILY BRIEFING')}</div>
+          <div class="cover-title">${escapeHtml(manifest.meta?.coverTitle || '今日科技日报')}</div>
+          <div class="cover-subtitle">${escapeHtml(manifest.meta?.coverSubtitle || '')}</div>
+          <div class="cover-index-strip" style="grid-template-columns:repeat(${Math.min(5, Math.max(1, manifest.items.length))}, 1fr);">
+            ${previewItems}
+          </div>
+        </div>`;
+    } else if (seg.kind === 'outro') {
+      elChapter.innerHTML = `RECAP <span>/ DONE</span>`;
+      const cards = (manifest.items || []).map((it, i) => `
+        <div class="outro-card" data-stagger-idx="${i}">
+          <div class="outro-num">${escapeHtml(it.id || String(i + 1).padStart(2, '0'))}</div>
+          <div class="outro-head">${escapeHtml(it.headline)}</div>
+        </div>`).join('');
+      sceneLayer.innerHTML = `
+        <div class="outro-layout" data-anim-root="1">
+          <div class="outro-title">${escapeHtml(manifest.meta?.outroTitle || '今日速览回顾')}</div>
+          <div class="outro-sub">${escapeHtml(manifest.meta?.outroSubtitle || '')}</div>
+          <div class="outro-grid">${cards}</div>
+        </div>`;
+    } else {
+      const item = seg.item;
+      const sub = seg.sub;
+      const totalItems = String(manifest.items.length).padStart(2, '0');
+      elChapter.innerHTML = `${escapeHtml(item.id || String(seg.itemIdx + 1).padStart(2, '0'))} <span>/ ${totalItems}</span>`;
+
+      const dots = Array.from({ length: seg.subCount }).map((_, i) =>
+        `<div class="sub-dot ${i === seg.subIdx ? 'active' : ''}"></div>`
+      ).join('');
+
+      sceneLayer.innerHTML = `
+        <div class="news-layout">
+          <div class="left-col">
+            <div class="left-top" data-left-top="1">
+              <div class="cat-row">
+                <div class="news-id-box">${escapeHtml(item.id)}</div>
+                <div class="cat-badge ${escapeHtml(item.categoryColor || 'accent')}">${escapeHtml(item.category || '快讯')}</div>
+              </div>
+              <div class="news-headline">${formatHeadlineWithHighlight(item.headline, item.highlightWord)}</div>
+              <div class="news-summary">${escapeHtml(item.summary || '')}</div>
+            </div>
+            <div class="subscene-stack" data-sub-stack="1">
+              <div class="key-figure-card">
+                <div class="kf-tag">${escapeHtml(sub.tag || 'KEY FIGURE')}</div>
+                <div class="kf-value-row">
+                  <div class="kf-value">${escapeHtml(sub.keyFigure || '')}</div>
+                  <div class="kf-unit">${escapeHtml(sub.keyFigureUnit || '')}</div>
+                </div>
+              </div>
+              <div class="point-card">
+                <div class="point-header">
+                  <div class="point-label">${escapeHtml(sub.pointLabel || 'KEY POINT')}</div>
+                  <div class="sub-dots">${dots}</div>
+                </div>
+                <div class="point-text">${escapeHtml(sub.pointText || '')}</div>
+                <div class="beat-progress-bar"><div class="beat-progress-fill" data-beat-bar="1"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="right-col" id="rightVisualCol" data-right-card="1">
+            ${buildVisualHTML(sub.visual)}
+          </div>
+        </div>`;
+
+      bindRightColDragDrop();
+    }
+  }
+
+  async function renderAtTime(t, fromPlayback = false) {
+    currentTime = clamp(t, 0, totalDuration);
+    const seg = findSegmentAt(currentTime);
+    if (!seg) return;
+
+    if (seg.key !== activeSegKey) {
+      activeSegKey = seg.key;
+      mountSegmentDOM(seg);
+    }
+
+    const localT = Math.max(0, currentTime - seg.startTime);
+    const subRatio = clamp(localT / Math.max(0.1, seg.duration), 0, 1);
+    const capState = findActiveCaption(seg, localT);
+    const beatIdx = capState.idx;
+    const beatTotal = Math.max(1, capState.total);
+    const beatLocalT = capState.local;
+
+    // 1. Top overall progress bar (quantized cleanly)
+    const progPct = clamp(currentTime / Math.max(0.01, totalDuration), 0, 1) * 100;
+    elTopProgress.style.width = `${progPct.toFixed(2)}%`;
+
+    // 2. Crisp 1-line dynamic caption + per-sentence entrance
+    const capText = capState.cap.text || '';
+    const plainLen = stripBrackets(capText).length;
+    elSubtitlePill.classList.toggle('compact', plainLen > 28);
+    elCaptionTicker.textContent = `${String(beatIdx + 1).padStart(2, '0')}/${String(beatTotal).padStart(2, '0')}`;
+    elSubtitle.innerHTML = formatSubtitle(capText);
+    const subAlpha = easeOutCubic(beatLocalT / 0.24);
+    elSubtitlePill.style.opacity = subAlpha.toFixed(3);
+    elSubtitlePill.style.transform = `translateY(${((1 - subAlpha) * 10).toFixed(2)}px)`;
+
+    if (fromPlayback && !IS_RENDER_MODE && ttsEnabled) {
+      const ck = `${seg.key}-${beatIdx}`;
+      if (ck !== lastSpokenCaptionKey) {
+        lastSpokenCaptionKey = ck;
+        speakNarration(capText);
+      }
+    }
+
+    // 3. Cover / Outro animations & cover card beat highlight
+    const animRoot = sceneLayer.querySelector('[data-anim-root]');
+    if (animRoot) {
+      const hasIntroZoom = seg.kind === 'cover' && Number(manifest._pipeline?.introDuration || 0) > 0;
+      const p = hasIntroZoom ? 1.0 : easeOutCubic(localT / 0.52);
+      animRoot.style.opacity = p.toFixed(3);
+      animRoot.style.transform = `translateY(${((1 - p) * 24).toFixed(2)}px)`;
+    }
+    if (seg.kind === 'cover') {
+      const coverCards = sceneLayer.querySelectorAll('[data-cover-item]');
+      const activeCoverIdx = (beatIdx === 0 || (beatTotal >= coverCards.length + 2 && beatIdx >= coverCards.length + 1))
+        ? -1
+        : Math.min(coverCards.length - 1, Math.floor(((beatIdx - 1) / Math.max(1, beatTotal - 2)) * coverCards.length));
+      coverCards.forEach((c, ci) => c.classList.toggle('beat-active', ci === activeCoverIdx));
+    }
+
+    // 4. News scene entrance + beat-synced UI updates
+    if (seg.kind === 'news') {
+      const itemLocalT = Math.max(0, currentTime - seg.itemStart);
+      const leftTop = sceneLayer.querySelector('[data-left-top]');
+      if (leftTop) {
+        const p = easeOutCubic(itemLocalT / 0.42);
+        leftTop.style.opacity = p.toFixed(3);
+        leftTop.style.transform = `translateY(${((1 - p) * 16).toFixed(2)}px)`;
+      }
+      const hlEl = sceneLayer.querySelector('[data-hl="1"]');
+      if (hlEl) {
+        const hlP = easeOutQuart((itemLocalT - 0.25) / 0.65);
+        hlEl.style.setProperty('--hl-progress', `${(hlP * 100).toFixed(1)}%`);
+      }
+      const subStack = sceneLayer.querySelector('[data-sub-stack]');
+      if (subStack) {
+        const p = easeOutCubic((localT - 0.06) / 0.38);
+        subStack.style.opacity = p.toFixed(3);
+        subStack.style.transform = `translateY(${((1 - p) * 18).toFixed(2)}px)`;
+      }
+      const rightCard = sceneLayer.querySelector('[data-right-card]');
+      if (rightCard) {
+        const p = easeOutCubic(localT / 0.44);
+        rightCard.style.opacity = p.toFixed(3);
+        rightCard.style.transform = `translateX(${((1 - p) * 20).toFixed(2)}px)`;
+      }
+
+      // Beat progress bar on left point-card
+      const beatBar = sceneLayer.querySelector('[data-beat-bar="1"]');
+      if (beatBar) {
+        beatBar.style.width = `${(((beatIdx + 1) / beatTotal) * 100).toFixed(1)}%`;
+      }
+
+      // Beat-synced active highlight across rows / bars / flow steps / quote clauses
+      const beatItems = sceneLayer.querySelectorAll('[data-beat-item]');
+      if (beatItems.length > 0) {
+        const mappedIdx = Math.min(beatItems.length - 1, Math.floor((beatIdx / beatTotal) * beatItems.length));
+        beatItems.forEach((el, idx) => el.classList.toggle('beat-active', idx === mappedIdx));
+      }
+
+      // Live callout text sync for metric-hero (without trend) & quote-card
+      const liveCallout = sceneLayer.querySelector('[data-live-callout-text="1"]');
+      if (liveCallout && capText) {
+        liveCallout.innerHTML = formatSubtitle(capText);
+      }
+      const liveBeatTag = sceneLayer.querySelector('[data-live-beat-tag="1"]');
+      if (liveBeatTag) {
+        liveBeatTag.textContent = `BEAT ${String(beatIdx + 1).padStart(2, '0')} / ${String(beatTotal).padStart(2, '0')}`;
+      }
+    }
+
+    // 5. Count-up numbers & bars & staggered rows
+    sceneLayer.querySelectorAll('[data-countup]').forEach(el => {
+      const rawTarget = String(el.dataset.countup ?? '0');
+      const target = Number(rawTarget) || 0;
+      const prefix = el.dataset.prefix || '';
+      const suffix = el.dataset.suffix || '';
+      const p = easeOutCubic((localT - 0.1) / 0.85);
+      const val = target * p;
+      const dec = rawTarget.includes('.') ? (rawTarget.split('.')[1] || '').length : 0;
+      el.textContent = `${prefix}${dec > 0 ? val.toFixed(dec) : Math.round(val)}${suffix}`;
+    });
+    sceneLayer.querySelectorAll('[data-bar-target]').forEach(el => {
+      const target = Number(el.dataset.barTarget) || 0;
+      const idx = Number(el.dataset.barIdx) || 0;
+      const p = easeOutCubic((localT - 0.14 - idx * 0.08) / 0.72);
+      el.style.width = `${(target * p).toFixed(2)}%`;
+    });
+    sceneLayer.querySelectorAll('[data-stagger-idx]').forEach(el => {
+      const idx = Number(el.dataset.staggerIdx) || 0;
+      const p = easeOutCubic((localT - 0.1 - idx * 0.09) / 0.4);
+      el.style.opacity = p.toFixed(3);
+      if (!el.classList.contains('beat-active')) {
+        el.style.transform = `translateY(${((1 - p) * 14).toFixed(2)}px)`;
+      }
+    });
+
+    // 6. Out-of-Bounds-Proof Adaptive Virtual Camera + Spotlight Mask + Speech-Synced Viewfinder
+    const panLayer = sceneLayer.querySelector('[data-pan-layer="1"]');
+    const mediaStage = sceneLayer.querySelector('[data-media-stage="1"]');
+    const evImg = sceneLayer.querySelector('[data-evidence-img="1"]');
+    if (panLayer && mediaStage && evImg) {
+      if (!evImg.dataset.onloadHooked) {
+        evImg.dataset.onloadHooked = '1';
+        evImg.addEventListener('load', () => { if (!IS_RENDER_MODE) renderAtTime(currentTime, false); });
+      }
+      const viewW = mediaStage.clientWidth || 1161;
+      const viewH = mediaStage.clientHeight || 732;
+      const natW = evImg.naturalWidth || Number(evImg.dataset.natW) || 1280;
+      const natH = evImg.naturalHeight || Number(evImg.dataset.natH) || 920;
+      const imgH = Math.max(viewH, viewW * (natH / Math.max(1, natW)));
+
+      // Safe zone inside right visual frame (clears top callout pill & bottom-left source badge)
+      const padX = 44;
+      const padTop = 64;
+      const padBottom = 86;
+      const safeW = Math.max(300, viewW - padX * 2);
+      const safeH = Math.max(240, viewH - padTop - padBottom);
+      const safeCx = viewW * 0.5;
+      const safeCy = padTop + safeH * 0.5;
+
+      function computePoseForBox(boxEl) {
+        if (!boxEl) {
+          return { scale: 1.0, tx: 0, ty: 0, bx: 0, by: 0, bw: 0, bh: 0, active: false };
+        }
+        const xPct = Number(boxEl.dataset.x) || 0;
+        const yPct = Number(boxEl.dataset.y) || 0;
+        const wPct = Number(boxEl.dataset.w) || 20;
+        const hPct = Number(boxEl.dataset.h) || 10;
+
+        const bx = (xPct / 100) * viewW;
+        const by = (yPct / 100) * imgH;
+        const bw = (wPct / 100) * viewW;
+        const bh = (hPct / 100) * imgH;
+
+        // Dynamically cap zoom (reserving 0.03 microZoom + border headroom) so locked box stays inside safe zone
+        const maxSafeScale = Math.min((safeW - 14) / Math.max(bw, 1), (safeH - 14) / Math.max(bh, 1));
+        const s = clamp(Math.min(1.38, maxSafeScale - 0.03), 1.0, 1.40);
+
+        const boxCx = bx + bw * 0.5;
+        const boxCy = by + bh * 0.5;
+        const idealTx = safeCx - boxCx * s;
+        const idealTy = safeCy - boxCy * s;
+
+        // Clamp translation to image boundaries & safe-zone margins when feasible
+        const imgMinTx = viewW * (1 - s);
+        const safeMinTx = padX - bx * s;
+        const safeMaxTx = viewW - padX - (bx + bw) * s;
+        let loTx = imgMinTx, hiTx = 0;
+        if (Math.max(imgMinTx, safeMinTx) <= Math.min(0, safeMaxTx)) {
+          loTx = Math.max(imgMinTx, safeMinTx);
+          hiTx = Math.min(0, safeMaxTx);
+        }
+        const tx = clamp(idealTx, loTx, hiTx);
+
+        const imgMinTy = Math.min(0, viewH - imgH * s);
+        const safeMinTy = padTop - by * s;
+        const safeMaxTy = viewH - padBottom - (by + bh) * s;
+        let loTy = imgMinTy, hiTy = 0;
+        if (Math.max(imgMinTy, safeMinTy) <= Math.min(0, safeMaxTy)) {
+          loTy = Math.max(imgMinTy, safeMinTy);
+          hiTy = Math.min(0, safeMaxTy);
+        }
+        const ty = clamp(idealTy, loTy, hiTy);
+        return { scale: s, tx, ty, bx: xPct, by: yPct, bw: wPct, bh: hPct, active: true };
+      }
+
+      const hboxes = Array.from(sceneLayer.querySelectorAll('[data-hbox-idx]'));
+      const spotSvg = sceneLayer.querySelector('[data-spotlight-svg="1"]');
+      const spotCut = sceneLayer.querySelector('[data-spot-cutout="1"]');
+
+      if (hboxes.length > 0) {
+        // Resolve trigger times (either speech-bound triggerTime or evenly spaced fallback)
+        const triggers = hboxes.map((b, idx) => {
+          const raw = b.dataset.triggerTime;
+          if (raw !== '' && !Number.isNaN(Number(raw))) return Number(raw);
+          const span = Math.max(1.2, seg.duration - 2.0);
+          return 0.9 + (idx / Math.max(1, hboxes.length)) * span;
+        });
+
+        let activeHIdx = -1;
+        for (let i = 0; i < triggers.length; i++) {
+          if (localT >= triggers[i]) activeHIdx = i;
+        }
+
+        const GLIDE_DUR = 0.65;
+        let pose;
+        let activeElapsed = 0;
+
+        if (activeHIdx < 0) {
+          // Establishing full-width overview before first spoken trigger
+          const introDrift = clamp(localT / Math.max(0.5, triggers[0]), 0, 1);
+          pose = { scale: 1.0 + 0.02 * introDrift, tx: 0, ty: 0, active: false };
+        } else {
+          const currTrig = triggers[activeHIdx];
+          activeElapsed = Math.max(0, localT - currTrig);
+          const glideP = easeInOutCubic(Math.min(1, activeElapsed / GLIDE_DUR));
+          const toPose = computePoseForBox(hboxes[activeHIdx]);
+          const fromPose = activeHIdx === 0
+            ? { scale: 1.0, tx: 0, ty: 0 }
+            : computePoseForBox(hboxes[activeHIdx - 1]);
+
+          // Subtle micro-drift after camera settles so frame stays alive
+          const settleHold = Math.max(0, activeElapsed - GLIDE_DUR);
+          const microZoom = Math.min(0.025, settleHold * 0.004);
+          const sNow = fromPose.scale + (toPose.scale - fromPose.scale) * glideP + microZoom;
+          const txNow = clamp(fromPose.tx + (toPose.tx - fromPose.tx) * glideP, viewW * (1 - sNow), 0);
+          const tyNow = clamp(fromPose.ty + (toPose.ty - fromPose.ty) * glideP, Math.min(0, viewH - imgH * sNow), 0);
+          pose = { scale: sNow, tx: txNow, ty: tyNow, bx: toPose.bx, by: toPose.by, bw: toPose.bw, bh: toPose.bh, active: true };
+        }
+
+        panLayer.style.transform = `translate(${pose.tx.toFixed(2)}px, ${pose.ty.toFixed(2)}px) scale(${pose.scale.toFixed(4)})`;
+
+        const rulerBadge = mediaStage.querySelector('[data-ruler-badge="1"]');
+        if (rulerBadge) {
+          if (pose.active) {
+            const actBox = hboxes[activeHIdx];
+            const blkTag = actBox?.dataset.blockId ? `[${actBox.dataset.blockId}] ` : `#${activeHIdx + 1} `;
+            const bxPx = ((pose.bx / 100) * viewW) * pose.scale + pose.tx;
+            const byPx = ((pose.by / 100) * imgH) * pose.scale + pose.ty;
+            const bwPx = ((pose.bw / 100) * viewW) * pose.scale;
+            const bhPx = ((pose.bh / 100) * imgH) * pose.scale;
+            const inSafe = bxPx >= padX - 4 && (bxPx + bwPx) <= (viewW - padX + 4) && byPx >= padTop - 4 && (byPx + bhPx) <= (viewH - padBottom + 4);
+            rulerBadge.textContent = `${blkTag}${pose.scale.toFixed(2)}x · ${inSafe ? '安全区内 ✓' : '贴边警戒 !'}`;
+            rulerBadge.classList.toggle('warn', !inSafe);
+          } else {
+            rulerBadge.textContent = '总览镜头 · 安全区内 ✓';
+            rulerBadge.classList.remove('warn');
+          }
+        }
+
+        // Update SVG spotlight mask & viewfinder boxes
+        if (spotSvg && spotCut) {
+          if (pose.active) {
+            const spotAlpha = easeOutCubic(Math.min(1, activeElapsed / 0.45));
+            spotSvg.style.opacity = spotAlpha.toFixed(3);
+            spotCut.setAttribute('x', String(pose.bx));
+            spotCut.setAttribute('y', String(pose.by));
+            spotCut.setAttribute('width', String(pose.bw));
+            spotCut.setAttribute('height', String(pose.bh));
+          } else {
+            spotSvg.style.opacity = '0';
+          }
+        }
+
+        hboxes.forEach((box, idx) => {
+          const tagEl = box.querySelector('[data-callout-idx]');
+          if (idx < activeHIdx) {
+            box.style.opacity = '0.28';
+            box.style.transform = 'scaleX(1)';
+            if (tagEl) tagEl.style.opacity = '0';
+          } else if (idx === activeHIdx) {
+            const sweep = easeOutQuart(Math.min(1, activeElapsed / 0.5));
+            box.style.opacity = sweep > 0.02 ? '1' : '0';
+            box.style.transform = `scaleX(${sweep.toFixed(3)})`;
+            if (tagEl) {
+              const tagP = easeOutCubic(Math.max(0, (activeElapsed - 0.18) / 0.35));
+              tagEl.style.opacity = tagP.toFixed(3);
+            }
+          } else {
+            box.style.opacity = '0';
+            box.style.transform = 'scaleX(0)';
+            if (tagEl) tagEl.style.opacity = '0';
+          }
+        });
+      } else {
+        // Gentle bounded pan down long page when no highlight boxes exist
+        const maxScrollY = Math.min(0, viewH - imgH);
+        const ty = maxScrollY * easeInOutCubic(subRatio);
+        panLayer.style.transform = `translate(0px, ${ty.toFixed(2)}px) scale(1)`;
+      }
+    }
+
+    // Ken Burns on editorial-clip OG image
+    const kbImg = sceneLayer.querySelector('[data-kenburns="1"]');
+    if (kbImg) {
+      const scale = 1.0 + subRatio * 0.08;
+      kbImg.style.transform = `scale(${scale.toFixed(4)})`;
+    }
+
+    // 7. Deterministic sync for embedded real source video
+    const syncVid = sceneLayer.querySelector('[data-sync-video="1"]');
+    if (syncVid && syncVid.readyState >= 1) {
+      const targetVidT = syncVid.duration ? (localT % syncVid.duration) : localT;
+      if (Math.abs(syncVid.currentTime - targetVidT) > (IS_RENDER_MODE ? 0.01 : 0.25)) {
+        await new Promise(resolve => {
+          const onSeeked = () => { syncVid.removeEventListener('seeked', onSeeked); resolve(); };
+          syncVid.addEventListener('seeked', onSeeked, { once: true });
+          syncVid.currentTime = targetVidT;
+          setTimeout(resolve, 120);
+        });
+      }
+    }
+
+    if (!IS_RENDER_MODE) {
+      scrubber.value = currentTime.toFixed(2);
+      elTimecode.textContent = `${formatTime(currentTime)} / ${formatTime(totalDuration)}`;
+    }
+  }
+
+  function speakNarration(text) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const clean = stripBrackets(text);
+    if (!clean) return;
+    const utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = 'zh-CN';
+    utter.rate = 1.1;
+    window.speechSynthesis.speak(utter);
+  }
+
+  function tick(ts) {
+    if (!isPlaying) { lastFrameTs = null; return; }
+    if (lastFrameTs === null) lastFrameTs = ts;
+    const dt = Math.min(0.1, (ts - lastFrameTs) / 1000);
+    lastFrameTs = ts;
+    const nextT = currentTime + dt;
+    if (nextT >= totalDuration) {
+      renderAtTime(totalDuration, false);
+      pause();
+      return;
+    }
+    renderAtTime(nextT, true);
+    requestAnimationFrame(tick);
+  }
+
+  function play() {
+    if (currentTime >= totalDuration - 0.05) currentTime = 0;
+    isPlaying = true; lastFrameTs = null; lastSpokenCaptionKey = null;
+    btnPlayPause.textContent = '⏸ 暂停';
+    requestAnimationFrame(tick);
+  }
+
+  function pause() {
+    isPlaying = false; btnPlayPause.textContent = '▶ 播放';
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  }
+
+  function fitStage() {
+    if (IS_RENDER_MODE) { stageScaler.style.transform = 'scale(1)'; return; }
+    const rect = stageViewport.getBoundingClientRect();
+    const pad = document.body.classList.contains('clean-mode') ? 0 : 28;
+    const scale = Math.min((rect.width - pad) / 1920, (rect.height - pad) / 1080);
+    stageScaler.style.transform = `scale(${Math.max(0.1, scale).toFixed(4)})`;
+  }
+  window.addEventListener('resize', fitStage);
+
+  function applyMediaToCurrentSubScene(file) {
+    const seg = findSegmentAt(currentTime);
+    if (!seg || seg.kind !== 'news') { alert('请先切到正文新闻再拖入素材。'); return; }
+    const url = URL.createObjectURL(file);
+    const isVideo = file.type.startsWith('video/');
+    seg.sub.visual = {
+      type: isVideo ? 'video' : 'evidence-image',
+      src: url,
+      domain: file.name,
+      source: `来源：本地素材 (${file.name})`,
+      highlights: isVideo ? [] : [{ x: 10, y: 28, w: 80, h: 16, beatIndex: 0 }]
+    };
+    activeSegKey = null;
+    renderAtTime(currentTime, false);
+  }
+
+  function bindRightColDragDrop() {
+    const col = document.getElementById('rightVisualCol');
+    if (!col || IS_RENDER_MODE) return;
+    col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('drag-over'); });
+    col.addEventListener('dragleave', () => col.classList.remove('drag-over'));
+    col.addEventListener('drop', e => {
+      e.preventDefault(); col.classList.remove('drag-over');
+      const file = e.dataTransfer?.files?.[0];
+      if (file) applyMediaToCurrentSubScene(file);
+    });
+  }
+
+  // Events
+  btnPlayPause.addEventListener('click', () => isPlaying ? pause() : play());
+  document.getElementById('btnPrev').addEventListener('click', () => {
+    const idx = timeline.findIndex(s => s.key === activeSegKey);
+    const target = timeline[Math.max(0, idx - 1)];
+    if (target) renderAtTime(target.startTime + 0.02, false);
+  });
+  document.getElementById('btnNext').addEventListener('click', () => {
+    const idx = timeline.findIndex(s => s.key === activeSegKey);
+    const target = timeline[Math.min(timeline.length - 1, idx + 1)];
+    if (target) renderAtTime(target.startTime + 0.02, false);
+  });
+  scrubber.addEventListener('input', e => { pause(); renderAtTime(Number(e.target.value), false); });
+  document.getElementById('datasetSelect').addEventListener('change', e => {
+    pause(); manifest = structuredClone(PRESETS[e.target.value] || PRESETS.v1124); rebuildTimeline(); renderAtTime(0, false);
+  });
+  document.querySelectorAll('.theme-dot').forEach(dot => {
+    dot.addEventListener('click', () => {
+      const th = dot.dataset.themePick; manifest.meta.theme = th;
+      document.body.setAttribute('data-theme', th);
+      document.querySelectorAll('.theme-dot').forEach(d => d.classList.toggle('active', d === dot));
+    });
+  });
+  document.getElementById('btnTTS').addEventListener('click', e => {
+    ttsEnabled = !ttsEnabled;
+    e.target.classList.toggle('active', ttsEnabled);
+    e.target.textContent = `语音预览：${ttsEnabled ? '开' : '关'}`;
+    if (!ttsEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+  document.getElementById('mediaUploadInput').addEventListener('change', e => {
+    const file = e.target.files?.[0];
+    if (file) applyMediaToCurrentSubScene(file);
+    e.target.value = '';
+  });
+  document.getElementById('btnAddHighlight').addEventListener('click', () => {
+    const seg = findSegmentAt(currentTime);
+    if (!seg || seg.kind !== 'news' || !['evidence-image', 'image'].includes(seg.sub.visual?.type)) {
+      alert('请先为当前分镜拖入或抓取截图，再添加划重点框。'); return;
+    }
+    seg.sub.visual.highlights = seg.sub.visual.highlights || [];
+    const n = seg.sub.visual.highlights.length;
+    seg.sub.visual.highlights.push({ x: 10, y: Math.min(72, 20 + n * 20), w: 80, h: 15, beatIndex: n });
+    activeSegKey = null;
+    renderAtTime(currentTime, false);
+  });
+  document.getElementById('btnJsonEditor').addEventListener('click', () => {
+    document.getElementById('jsonTextarea').value = JSON.stringify(manifest, null, 2);
+    document.getElementById('modalJson').classList.add('open');
+  });
+  document.getElementById('btnCloseJson').addEventListener('click', () => document.getElementById('modalJson').classList.remove('open'));
+  document.getElementById('btnApplyJson').addEventListener('click', () => {
+    try {
+      manifest = JSON.parse(document.getElementById('jsonTextarea').value);
+      pause(); rebuildTimeline(); renderAtTime(0, false);
+      document.getElementById('modalJson').classList.remove('open');
+    } catch (err) { alert('JSON 格式有误：' + err.message); }
+  });
+  document.getElementById('btnDownloadJson').addEventListener('click', () => {
+    const blob = new Blob([document.getElementById('jsonTextarea').value], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'storyboard.json'; a.click();
+  });
+  document.getElementById('btnCleanMode').addEventListener('click', () => { document.body.classList.add('clean-mode'); fitStage(); });
+  document.getElementById('btnExitClean').addEventListener('click', () => { document.body.classList.remove('clean-mode'); fitStage(); });
+
+  window.addEventListener('keydown', e => {
+    if (IS_RENDER_MODE) return;
+    if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); isPlaying ? pause() : play(); }
+    else if (e.code === 'ArrowRight') document.getElementById('btnNext').click();
+    else if (e.code === 'ArrowLeft') document.getElementById('btnPrev').click();
+    else if (e.code === 'Escape') { document.body.classList.remove('clean-mode'); document.getElementById('modalJson').classList.remove('open'); fitStage(); }
+  });
+
+  // =========================================================
+  // HEADLESS RENDERING API + SMART STATIC-FRAME DETECTOR
+  // =========================================================
+  window.loadManifest = async (newManifest) => {
+    pause();
+    manifest = structuredClone(newManifest);
+    rebuildTimeline();
+    await renderAtTime(0, false);
+    return { totalDuration, segmentCount: timeline.length };
+  };
+
+  window.getTotalDuration = () => totalDuration;
+  window.seekToTime = async (sec) => {
+    await renderAtTime(Number(sec) || 0, false);
+    const evImg = sceneLayer.querySelector('[data-evidence-img="1"]');
+    if (evImg && !evImg.complete) {
+      await new Promise(resolve => {
+        evImg.addEventListener('load', resolve, { once: true });
+        evImg.addEventListener('error', resolve, { once: true });
+        setTimeout(resolve, 1500);
+      });
+      await renderAtTime(Number(sec) || 0, false);
+    }
+  };
+
+  // Returns null if animations/video/Ken Burns are active; otherwise returns a stable hash
+  // so 2_render_frames.mjs can reuse the previous JPEG buffer safely.
+  window.getRenderStateHash = (sec) => {
+    const ct = clamp(Number(sec) || 0, 0, totalDuration);
+    const seg = findSegmentAt(ct);
+    if (!seg) return null;
+    const localT = Math.max(0, ct - seg.startTime);
+    const capState = findActiveCaption(seg, localT);
+
+    // Always render every frame during scene entrance or caption fade-in
+    if (localT < 1.18 || capState.local < 0.36) return null;
+
+    // Always render every frame for live video, Ken Burns, or active camera glide windows
+    if (seg.kind === 'news') {
+      const vt = seg.sub?.visual?.type || '';
+      if (['video', 'evidence-image', 'image', 'editorial-clip'].includes(vt)) return null;
+    }
+
+    // Quantize top progress bar to 2px increments (every ~1s) so progress still advances smoothly
+    const progBucket = Math.floor((ct / Math.max(0.01, totalDuration)) * 170);
+    return `${seg.key}|b${capState.idx}|p${progBucket}`;
+  };
+
+  rebuildTimeline();
+  fitStage();
+  renderAtTime(0, false);
+  window.__STUDIO_READY__ = true;
+})();
+</script>
+</body>
+</html>

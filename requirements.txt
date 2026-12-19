@@ -1,0 +1,5 @@
+requests
+pypinyin
+Pillow
+pytest
+segno

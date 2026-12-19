@@ -1,0 +1,27 @@
+# 本机配置与模型（用 config.example.json 复制生成）
+config.json
+models/
+
+# 运行状态（锁文件 / 当日完成标记）
+.state/
+
+# 自备素材：参考音色、片头、BGM、音效、字体二进制
+refs/*.wav
+refs/*.mp3
+kit/assets/*
+!kit/assets/README.md
+kit/web/fonts/*.woff2
+
+# 构建与输出
+kit/output/
+kit/build/
+kit/build_preview/
+kit/pipeline/node_modules/
+ai-news-candidates/
+
+__pycache__/
+*.pyc
+*.log
+
+# 演示封面图例外（根 .gitignore 默认忽略 *.jpg）
+!docs/assets/cover.jpg

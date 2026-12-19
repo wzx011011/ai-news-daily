@@ -1,0 +1,9 @@
+# AI快讯日报 Python 依赖（Python 3.12 / Apple Silicon 推荐）
+# TTS venv（mlx-audio）与 QC venv 可同为一个 venv，见 README 的 paths 配置。
+numpy>=1.26
+soundfile>=0.12
+mlx-audio
+faster-whisper>=1.0
+pypinyin>=0.51
+opencv-python>=4.8
+# edge-tts>=6.1.12   # 仅旧链 1_generate_tts.py 需要，主链不用

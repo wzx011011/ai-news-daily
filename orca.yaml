@@ -1,0 +1,10 @@
+defaultTabs:
+  - title: Agent
+  - title: Git status
+    command: git status --short
+
+worktree:
+  sharedDirectories:
+    - work/.venv-mac
+    - work/cosy-venv
+    - work/models

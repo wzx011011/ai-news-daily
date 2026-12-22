@@ -1,0 +1,17 @@
+{
+  "files": {
+    "chain/kit_daily_chain.py": {
+      "original": "fd41e15bcd8cbde5321b44db21fb4e56f1cff36a9637a6ca73fb86547df09692",
+      "installed": "c13d7f6b13ae9339cd067a258cec4562caed40b4c4ff971bc5b9f56e4bfdf511"
+    },
+    "kit/pipeline/3_mux_audio.py": {
+      "original": "882a06f50e4e14c41d312512e2d49f4ebd00ef20d757de949659240cde702186",
+      "installed": "6ce8beccec056ddc80451d7fdd8deccd2b70b57c9623712e2fbf9f4b86408667"
+    }
+  },
+  "wheels": {
+    "media_kit_batch-0.3.0-py3-none-any.whl": "7e2b76ce63929f74716512f7ae455917c60fee31f9091aeb8ad4b454f6bf3c9a",
+    "media_kit-0.2.0-py3-none-any.whl": "367af1a0dfa13253c8b694f2bceb0c152d2137fab6eeee193aab57d0d931afad"
+  },
+  "helper": "afa4c13e6d035153a8d3436c2e13ac53c3cac684b23dfab32e24f2c22bd42dc5"
+}

@@ -7,12 +7,12 @@ import sys
 import uuid
 
 BROWSER = Path.home() / '.orca/ego-pilot-72/browser'
+CONTROL_TIMEOUT = 30
 STAGES = {'0_prefetch_blocks.mjs', '0_fetch_evidence.mjs', '2_render_frames.mjs'}
 
 
-def run_round(script):
-    result = subprocess.run([BROWSER, 'nodejs'], input=script, text=True)
-    result.check_returncode()
+def run_round(script, timeout=None):
+    subprocess.run([BROWSER, 'nodejs'], input=script, text=True, check=True, timeout=timeout)
 
 
 def main():
@@ -42,10 +42,13 @@ def run_chain(cmd, chain, date):
             (pipeline / 'browser_launch.mjs').read_text().strip() !=
             "export { launchChromium } from '../../../../src/ego_daily.mjs';"):
         raise RuntimeError('kit 浏览器适配缺失，已阻止启动外部浏览器')
-    status = subprocess.check_output([BROWSER, 'status'], text=True).strip()
-    if status == 'inactive':
-        subprocess.run([BROWSER, 'start'], check=True)
-        status = subprocess.check_output([BROWSER, 'status'], text=True).strip()
+    try:
+        status = subprocess.check_output([BROWSER, 'status'], text=True, timeout=CONTROL_TIMEOUT).strip()
+        if status == 'inactive':
+            subprocess.run([BROWSER, 'start'], check=True, timeout=CONTROL_TIMEOUT)
+            status = subprocess.check_output([BROWSER, 'status'], text=True, timeout=CONTROL_TIMEOUT).strip()
+    except subprocess.TimeoutExpired:
+        raise RuntimeError('共享 Ego Lite 状态预检超时，已停止生产入口') from None
     if status != 'ready':
         raise RuntimeError('共享 Ego Lite 未就绪')
     name = f'AI快讯 {date} {uuid.uuid4().hex[:8]}'
@@ -53,13 +56,17 @@ def run_chain(cmd, chain, date):
         name = os.environ['DAILY_EGO_SPACE']
         env = os.environ.copy()
     else:
-        run_round(f'await createTaskSpace({json.dumps(name)});')
+        try:
+            run_round(f'await createTaskSpace({json.dumps(name)});', timeout=CONTROL_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            raise RuntimeError('共享 Ego Lite 任务空间预检超时，结果未知，请先核对再操作') from None
         env = dict(os.environ, DAILY_EGO_SPACE=name, DAILY_EGO_PAGE='p1')
     result = subprocess.run(cmd, env=env)
     if result.returncode == 0:
         try:
-            run_round(f'const task=await useTaskSpace({json.dumps(name)}); await task.finish({{keep:[]}});')
-        except subprocess.CalledProcessError:
+            run_round(f'const task=await useTaskSpace({json.dumps(name)}); await task.finish({{keep:[]}});',
+                      timeout=CONTROL_TIMEOUT)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             print('[警告] Ego Lite 任务清理失败，请勿重复投稿', file=sys.stderr)
     return result
 

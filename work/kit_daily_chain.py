@@ -423,7 +423,12 @@ def run_chain(
     do_sleep = sleep_fn or time.sleep
 
     try:
-        with acquire_daily_lock(a.mmdd, state_dir=state_dir):
+        # The kit shares build, cover, and browser state across issue dates.
+        shared_state = (DEFAULT_STATE_DIR if runner is None else state_dir) / ".kit-production"
+        with (
+            acquire_daily_lock(a.mmdd, state_dir=state_dir),
+            acquire_daily_lock("shared", state_dir=shared_state),
+        ):
             if not a.preview_only:
                 done_path = get_done_marker_path(a.mmdd, state_dir=state_dir)
                 done = read_done_marker(a.mmdd, state_dir=state_dir)
@@ -437,6 +442,10 @@ def run_chain(
                         f"（原记录：{completed_at}）强制重跑；新运行成功前保留原标记。",
                         flush=True,
                     )
+
+            if runner is None and (KIT.parent / ".media-kit/pending-install.json").exists():
+                print("[chain] 公共组件安装未完成，请先恢复本地安装", file=sys.stderr, flush=True)
+                return 1
 
             # 1) 代理预检 (支持 TUN 模式与 7897 代理)
             if not check_proxy():

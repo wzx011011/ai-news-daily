@@ -30,7 +30,10 @@ def test_refuse_unadapted_kit(tmp_path):
 def test_one_space_one_execution(monkeypatch, tmp_path, rc):
     rounds, commands = [], []
     monkeypatch.delenv('DAILY_EGO_SPACE', raising=False)
-    monkeypatch.setattr(ego_daily, 'run_round', rounds.append)
+    def round_call(script, *, timeout):
+        assert timeout == ego_daily.CONTROL_TIMEOUT
+        rounds.append(script)
+    monkeypatch.setattr(ego_daily, 'run_round', round_call)
     monkeypatch.setattr(subprocess, 'check_output', lambda *a, **kw:'ready')
     def run(cmd, env):
         commands.append(cmd)
@@ -49,6 +52,24 @@ def test_conflict_stops_before_creation(tmp_path, monkeypatch):
     monkeypatch.setattr(ego_daily, 'run_round', lambda *_:pytest.fail('unexpected round'))
     with pytest.raises(RuntimeError, match='未就绪'):
         ego_daily.run_chain([],kit(tmp_path),'2026.12.16')
+
+
+def test_ready_but_unresponsive_round_stops_before_chain(tmp_path, monkeypatch):
+    monkeypatch.delenv("DAILY_EGO_SPACE", raising=False)
+    monkeypatch.setattr(subprocess, "check_output", lambda *args, **kwargs: "ready")
+    calls = []
+
+    def run(cmd, *, timeout, **kwargs):
+        assert cmd == [ego_daily.BROWSER, "nodejs"]
+        assert timeout == ego_daily.CONTROL_TIMEOUT
+        calls.append(kwargs["input"])
+        raise subprocess.TimeoutExpired(cmd, timeout)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    with pytest.raises(RuntimeError, match="预检超时"):
+        ego_daily.run_chain(["kit"], kit(tmp_path), "2026.12.22")
+    assert len(calls) == 1
+    assert "createTaskSpace" in calls[0]
 
 
 def test_publish_rejects_empty_video(tmp_path, monkeypatch):

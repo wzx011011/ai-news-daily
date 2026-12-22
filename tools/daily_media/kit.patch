@@ -1,0 +1,162 @@
+--- a/chain/kit_daily_chain.py
++++ b/chain/kit_daily_chain.py
+@@ -31,0 +32 @@
++import tempfile
+@@ -40,0 +42 @@
++from daily_media import write_verify
+@@ -80,0 +83,23 @@
++
++
++def run_original_audio_qc(cmd, cwd, verify_path, verify):
++    argv = [str(part) for part in cmd]
++    print("+", " ".join(argv), flush=True)
++    state = verify["original_audio_qc"]
++    try:
++        with subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, text=True) as proc:
++            for line in proc.stdout:
++                print(line, end="", flush=True)
++                if line.startswith(("[qc] PASS", "[qc] FAIL")):
++                    state["summary"] = line.strip()
++            rc = proc.wait()
++        status = "pass" if rc == 0 else "fail" if state.get("summary", "").startswith("[qc] FAIL") else "error"
++        state.update(status=status, exit_code=rc)
++    except Exception:
++        state["status"] = "error"
++        raise
++    finally:
++        write_verify(verify_path, verify)
++    if rc:
++        sys.exit(f"[chain] 步骤失败 (exit {rc}): {argv[0]}")
++    return state
+@@ -269,0 +295,14 @@
++    final_mp4.parent.mkdir(parents=True, exist_ok=True)
++    with tempfile.NamedTemporaryFile(dir=final_mp4.parent, prefix=f"{final_mp4.stem}.",
++                                     suffix=".verify.json", delete=False) as handle:
++        verify_path = Path(handle.name)
++    verify = {
++        "original_audio_qc": {"status": "skipped" if a.skip_qc else "pending"},
++        "original_mux_qc": {"status": "not_run"},
++        "original_chain_timestamp_qc": {"status": "not_run"},
++        "supplemental_qc": {"status": "not_run", "version": None},
++        "mix_clock": {"status": "not_run", "version": None, "fallback": False},
++    }
++    write_verify(verify_path, verify)
++    print(f"[chain verify] {verify_path}", flush=True)
++
+@@ -284 +323 @@
+-        run(qc_cmd, cwd=kit_dir)
++        verify["original_audio_qc"] = run_original_audio_qc(qc_cmd, kit_dir, verify_path, verify)
+@@ -310,0 +350,3 @@
++        "--config", cfg_arg,
++        "--verify-file", verify_path,
++        "--source-fps", str(fps),
+@@ -324,0 +367 @@
++    verify = json.loads(verify_path.read_text(encoding="utf-8"))
+@@ -326 +369,10 @@
+-        run([mac_py, ts_checker, final_mp4])
++        try:
++            run([mac_py, ts_checker, final_mp4])
++        except BaseException:
++            verify["original_chain_timestamp_qc"]["status"] = "failed"
++            write_verify(verify_path, verify)
++            raise
++        verify["original_chain_timestamp_qc"]["status"] = "pass"
++    else:
++        verify["original_chain_timestamp_qc"]["status"] = "checker_unavailable"
++    write_verify(verify_path, verify)
+--- a/kit/pipeline/3_mux_audio.py
++++ b/kit/pipeline/3_mux_audio.py
+@@ -15,0 +16 @@
++import os
+@@ -23,0 +25,2 @@
++
++from daily_media import FrameClockRejected, mix_filter, supplemental_qc, write_verify
+@@ -245 +248,4 @@
+-def concat_intro_and_main(intro_path: Path, main_path: Path, out_path: Path, sfx_path: Path | None = None) -> None:
++def concat_intro_and_main(
++    intro_path: Path, main_path: Path, out_path: Path, sfx_path: Path | None = None,
++    main_audio_limit: str | None = None,
++) -> None:
+@@ -274 +280,5 @@
+-        run_cmd(zcmd)
++        try:
++            run_cmd(zcmd)
++        except BaseException:
++            tmp_dyn_dir.cleanup()
++            raise
+@@ -281 +291,3 @@
+-        main_v_dur = probe_stream_dur(main_path, "v:0")
++        if main_audio_limit is None:
++            main_v_dur = probe_stream_dur(main_path, "v:0")
++            main_audio_limit = f"apad=whole_dur={main_v_dur:.6f},atrim=0:{main_v_dur:.6f}"
+@@ -320 +332 @@
+-            f"apad=whole_dur={main_v_dur:.6f},atrim=0:{main_v_dur:.6f},asettb=1/48000,asetpts=N[a1]"
++            f"{main_audio_limit},asettb=1/48000,asetpts=N[a1]"
+@@ -354,0 +367,3 @@
++    parser.add_argument("--config", default="")
++    parser.add_argument("--verify-file", default="")
++    parser.add_argument("--source-fps", type=int, default=30)
+@@ -355,0 +371,4 @@
++    cfg, _ = load_config(args.config or None)
++    enabled = cfg.get("audio", {}).get("mediaKitEnabled", True)
++    if type(enabled) is not bool:
++        parser.error("audio.mediaKitEnabled must be a boolean")
+@@ -361,0 +381,23 @@
++    if args.verify_file:
++        verify = Path(args.verify_file).resolve()
++        audit = json.loads(verify.read_text(encoding="utf-8"))
++    else:
++        with tempfile.NamedTemporaryFile(dir=out_path.parent, prefix=f"{out_path.stem}.",
++                                         suffix=".verify.json", delete=False) as handle:
++            verify = Path(handle.name)
++        audit = {"original_audio_qc": {"status": "not_run"}}
++    clock = {"enabled": enabled, "status": "pending", "version": None, "fallback": False}
++    audit.update(mix_clock=clock, original_mux_qc={"status": "not_run"},
++                 supplemental_qc={"status": "not_run", "version": None})
++    try:
++        with tempfile.TemporaryDirectory(dir=out_path.parent, prefix=".daily-mux-") as scratch:
++            staged = Path(scratch) / out_path.name
++            mux(args, video_path, narr_path, staged, audit)
++            os.replace(staged, out_path)
++    finally:
++        write_verify(verify, audit)
++        print(f"[Step 3 verify] {verify} " + json.dumps(audit, ensure_ascii=False), flush=True)
++    print(f"[Step 3 完成] 广播级成品视频已生成: {out_path}")
++
++
++def mux(args, video_path, narr_path, out_path, audit):
+@@ -366 +408,7 @@
+-    main_v_dur = probe_stream_dur(video_path, "v:0")
++    clock = audit["mix_clock"]
++    try:
++        audio_limit = mix_filter(video_path, probe_stream_dur(video_path, "v:0"), args.source_fps, clock)
++    except FrameClockRejected as exc:
++        clock.update(status="rejected", reason=str(exc))
++        raise SystemExit(f"[Step 3] {exc}") from exc
++    print("[Step 3 mix clock] " + json.dumps(clock), flush=True)
+@@ -428 +476 @@
+-            f"apad=whole_dur={main_v_dur:.6f},atrim=0:{main_v_dur:.6f},asettb=1/48000,asetpts=N[aout]"
++            f"{audio_limit},asettb=1/48000,asetpts=N[aout]"
+@@ -433 +481 @@
+-            f"apad=whole_dur={main_v_dur:.6f},atrim=0:{main_v_dur:.6f},asettb=1/48000,asetpts=N[aout]"
++            f"{audio_limit},asettb=1/48000,asetpts=N[aout]"
+@@ -472 +520,5 @@
+-        concat_intro_and_main(intro_path, mux_target, out_path, sfx_path=Path(args.sfx).resolve() if has_sfx else None)
++        concat_intro_and_main(
++            intro_path, mux_target, out_path,
++            sfx_path=Path(args.sfx).resolve() if has_sfx else None,
++            main_audio_limit=audio_limit if clock["status"] == "used" else None,
++        )
+@@ -479,2 +531,10 @@
+-        verify_output_timestamps(out_path)
+-    print(f"[Step 3 完成] 广播级成品视频已生成: {out_path}")
++        audit["original_mux_qc"]["status"] = "error"
++        try:
++            verify_output_timestamps(out_path)
++        except SystemExit:
++            audit["original_mux_qc"]["status"] = "fail"
++            raise
++        audit["original_mux_qc"]["status"] = "pass"
++    else:
++        audit["original_mux_qc"]["status"] = "skipped"
++    audit["supplemental_qc"] = supplemental_qc(out_path, clock["enabled"])
